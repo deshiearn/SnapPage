@@ -20,6 +20,9 @@ function linkifyBotMentions(escapedText) {
     );
 }
 
+// Telegram Premium users get a premium-emoji badge next to their name
+const premBadge = (on) => on ? ' <img class="ce pbadge" src="/api/badgeEmoji?v=1" alt="Premium" loading="lazy" decoding="async">' : '';
+
 function entitiesToHtml(text, entities, level) {
     if (!entities || !Array.isArray(entities) || entities.length === 0) return null;
     const supported = entities.filter(e => ENTITY_TAG_MAP[e.type] || e.type === 'url' || e.type === 'text_link' || (e.type === 'custom_emoji' && /^\d{5,30}$/.test(String(e.custom_emoji_id))));

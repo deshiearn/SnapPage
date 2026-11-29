@@ -30,7 +30,7 @@ window.openProfile = async (authorId) => {
 
 function renderProfile(p) {
     const isChannel = p.type === 'channel';
-    const verified = (p.verified || p.founder) ? ' <i class="fas fa-check-circle text-blue-500 text-base"></i>' : '';
+    const verified = ((p.verified || p.founder) ? ' <i class="fas fa-check-circle text-blue-500 text-base"></i>' : '') + premBadge(p.premium);
     const handle = p.handle || p.username;
     const followBtn = p.isSelf
         ? `<button onclick="closeSheet('profileModalBg','profileSheet');openEditProfile()" class="follow-btn following"><i class="fas fa-pen"></i> ${t('edit_profile')}</button>`

@@ -119,7 +119,7 @@ function refreshProfileHeader() {
     if (un) un.innerText = uname ? `@${uname}` : '';
     const lv = document.getElementById('settingsProfileLevel'); if (lv) lv.innerText = `Level ${currentUser.level || 1}`;
     const nm = document.getElementById('settingsProfileName');
-    if (nm) nm.innerHTML = escapeHtml(currentUser.name || 'User') + (currentUser.is_verified ? ' <i class="fas fa-check-circle verified-badge"></i>' : '');
+    if (nm) nm.innerHTML = escapeHtml(currentUser.name || 'User') + (currentUser.is_verified ? ' <i class="fas fa-check-circle verified-badge"></i>' : '') + premBadge(currentUser.is_tg_premium);
     if (currentUser.photo_url) {
         ['navProfilePic', 'settingsProfilePic'].forEach(id => { const e = document.getElementById(id); if (e) e.src = currentUser.photo_url; });
     }
@@ -183,7 +183,7 @@ async function initApp() {
 
         // Refresh UI with calculated DB details
         const nameEl = document.getElementById('settingsProfileName');
-        nameEl.innerHTML = escapeHtml(currentUser.name || liveUser.name) + (currentUser.is_verified ? ' <i class="fas fa-check-circle verified-badge"></i>' : '');
+        nameEl.innerHTML = escapeHtml(currentUser.name || liveUser.name) + (currentUser.is_verified ? ' <i class="fas fa-check-circle verified-badge"></i>' : '') + premBadge(currentUser.is_tg_premium);
         document.getElementById('settingsProfileLevel').innerText = `Level ${currentUser.level || 1}`;
         refreshProfileHeader();
         const nt = document.getElementById('notifyToggle'); if (nt) nt.checked = currentUser.notify_enabled !== false;

@@ -1190,6 +1190,15 @@ app.post('/api/auth', async (req, res) => {
             }
         }
 
+        // Telegram Premium flag (shown as a badge). Needs sql/20; silently skipped if the column is missing.
+        try {
+            const prem = !!tgUser.is_premium;
+            if ('is_tg_premium' in user && !!user.is_tg_premium !== prem) {
+                const { error: pe } = await supabase.from('users').update({ is_tg_premium: prem }).eq('tg_id', tgId);
+                if (!pe) { user.is_tg_premium = prem; userMetaCache.delete(tgId); }
+            } else if (!('is_tg_premium' in user)) user.is_tg_premium = prem;
+        } catch (e) { /* optional */ }
+
         // Daily streak: +1 for each consecutive day the user opens the app (needs sql/07; silently skipped if columns are missing)
         try {
             const today = new Date().toISOString().slice(0, 10);
@@ -1458,7 +1467,7 @@ function followErr(e) {
 // Who owns a followee? (a user is their own owner; a channel's owners are the users who added it)
 async function resolveFollowee(targetId) {
     const { data: u } = await supabase.from('users').select('tg_id, name, username, photo_url, is_verified').eq('tg_id', targetId).maybeSingle();
-    if (u) return { type: 'user', owners: [String(u.tg_id)], name: u.name, username: u.username, photo: u.photo_url, verified: !!u.is_verified, ownerVerified: !!u.is_verified, ownerId: String(u.tg_id) };
+    if (u) return { type: 'user', premium: !!(((await getUserMetaBatch([String(u.tg_id)]))[String(u.tg_id)]) || {}).is_tg_premium, owners: [String(u.tg_id)], name: u.name, username: u.username, photo: u.photo_url, verified: !!u.is_verified, ownerVerified: !!u.is_verified, ownerId: String(u.tg_id) };
     const hit = (await getChannelMap()).get(String(targetId));
     if (!hit && /^-?\d{6,}$/.test(String(targetId))) {      // channel missing from the owner list: still show a profile built from its posts
         const { data: pr } = await supabase.from('posts').select('author_name').eq('author_id', String(targetId)).eq('type', 'channel').limit(1);
@@ -1531,6 +1540,7 @@ app.post('/api/getProfile', async (req, res) => {
             founder: String(info.id || target) === FOUNDER_ID,
             photo: info.photo || `https://ui-avatars.com/api/?name=${encodeURIComponent(info.name || 'U')}`,
             verified: info.verified,
+            premium: !!info.premium,
             level: await getUserLevelCached(info.ownerId, info.ownerVerified),
             followers: followers.count || 0,
             following: following.count || 0,
@@ -1593,7 +1603,8 @@ async function getUserMetaBatch(ids) {
         if (hit && hit.exp > Date.now()) out[id] = hit.v; else missing.push(id);
     });
     if (missing.length) {
-        let { data, error } = await supabase.from('users').select('tg_id, photo_url, username, is_verified, name, app_username').in('tg_id', missing);
+        let { data, error } = await supabase.from('users').select('tg_id, photo_url, username, is_verified, name, app_username, is_tg_premium').in('tg_id', missing);
+        if (error) ({ data, error } = await supabase.from('users').select('tg_id, photo_url, username, is_verified, name, app_username').in('tg_id', missing));   // sql/20 not run yet
         if (error) ({ data } = await supabase.from('users').select('tg_id, photo_url, username, is_verified, name').in('tg_id', missing));   // sql/11 not run yet
         (data || []).forEach(u => {
             out[u.tg_id] = u;
@@ -1626,10 +1637,10 @@ async function enrichAuthors(items) {
 
     return Promise.all(items.map(async item => {
         let photo = `https://ui-avatars.com/api/?name=${encodeURIComponent(item.author_name || 'U')}`;
-        let level = 1, username = '', verified = false, liveName = null;
+        let level = 1, username = '', verified = false, liveName = null, premium = false;
         if (item.type === 'user') {
             const u = metas[String(item.author_id)];
-            if (u) { if (u.photo_url) photo = u.photo_url; username = u.app_username || u.username || ''; verified = !!u.is_verified; if (u.name) liveName = u.name; }
+            if (u) { if (u.photo_url) photo = u.photo_url; username = u.app_username || u.username || ''; verified = !!u.is_verified; premium = !!u.is_tg_premium; if (u.name) liveName = u.name; }
             level = levels[String(item.author_id)] || 1;
         } else if (item.type === 'channel') {
             const hit = channelMap.get(String(item.author_id));
@@ -1644,7 +1655,7 @@ async function enrichAuthors(items) {
                 level = ownerLevels[oid];
             }
         }
-        return { ...item, ...(liveName ? { author_name: liveName } : {}), author_photo: photo, author_level: level, author_username: username, author_verified: verified || String(item.author_id) === FOUNDER_ID, author_founder: item.type === 'user' && String(item.author_id) === FOUNDER_ID };
+        return { ...item, ...(liveName ? { author_name: liveName } : {}), author_photo: photo, author_level: level, author_username: username, author_verified: verified || String(item.author_id) === FOUNDER_ID, author_premium: premium, author_founder: item.type === 'user' && String(item.author_id) === FOUNDER_ID };
     }));
 }
 
@@ -1960,6 +1971,22 @@ const REACTION_EMOJIS = ['😂', '😮', '😢', '🔥', '👍', '🎉', '🥰',
 const PREMIUM_PACKS = (process.env.PREMIUM_EMOJI_PACKS || process.env.PREMIUM_EMOJI_PACK || 'DurovSkins,GoldUtyaEmoji').split(',').map(x => x.trim()).filter(Boolean);
 let premiumPackCache = { exp: 0, list: [] };
 // custom_emoji_id -> file_id of its static image (bounded LRU: a few KB of RAM, nothing written to disk; the browser caches the image for a year)
+// Premium badge: one emoji of a pack, resolved once (BADGE_PACK / BADGE_INDEX: 2nd row, 5th emoji = index 12 with 8 per row)
+const BADGE_PACK = process.env.BADGE_EMOJI_PACK || 'CenterOfPacks66572647';
+const BADGE_INDEX = parseInt(process.env.BADGE_EMOJI_INDEX || '12');
+let badgeFid = null, badgeExp = 0;
+app.get('/api/badgeEmoji', async (req, res) => {
+    try {
+        if (!badgeFid || badgeExp < Date.now()) {
+            const set = await bot.telegram.getStickerSet(BADGE_PACK);
+            const st = (set.stickers || [])[BADGE_INDEX] || (set.stickers || [])[0];
+            badgeFid = st && ceStaticFileId(st); badgeExp = Date.now() + 12 * 3600e3;
+        }
+        if (!badgeFid) return res.status(404).end();
+        res.set('X-Badge', '1');
+        return proxyTelegramFile(req, res, badgeFid, 'image');
+    } catch (e) { if (!res.headersSent) res.status(404).end(); }
+});
 const ceFileIds = new Map();
 const ceRemember = (id, fid) => { ceFileIds.delete(id); ceFileIds.set(id, fid); if (ceFileIds.size > 1500) ceFileIds.delete(ceFileIds.keys().next().value); };
 const ceStaticFileId = (st) => (st.is_animated || st.is_video) ? (st.thumbnail && st.thumbnail.file_id) : st.file_id;
@@ -2261,7 +2288,7 @@ app.post('/api/getComments', async (req, res) => {
         const rows = data || [];
         try {      // live name + photo for each commenter (one cached batch lookup)
             const metas = await getUserMetaBatch([...new Set(rows.map(c => String(c.author_id)))]);
-            rows.forEach(c => { const m = metas[String(c.author_id)]; if (m) { c.author_photo = m.photo_url || ''; if (m.name) c.author_name = m.name; c.author_verified = !!m.is_verified || String(c.author_id) === FOUNDER_ID; } });
+            rows.forEach(c => { const m = metas[String(c.author_id)]; if (m) { c.author_photo = m.photo_url || ''; if (m.name) c.author_name = m.name; c.author_verified = !!m.is_verified || String(c.author_id) === FOUNDER_ID; c.author_premium = !!m.is_tg_premium; } });
         } catch (e) { /* names/photos are cosmetic */ }
         res.json(rows);
     } catch (e) {
