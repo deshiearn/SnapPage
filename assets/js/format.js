@@ -22,7 +22,7 @@ function linkifyBotMentions(escapedText) {
 
 function entitiesToHtml(text, entities, level) {
     if (!entities || !Array.isArray(entities) || entities.length === 0) return null;
-    const supported = entities.filter(e => ENTITY_TAG_MAP[e.type] || e.type === 'url' || e.type === 'text_link');
+    const supported = entities.filter(e => ENTITY_TAG_MAP[e.type] || e.type === 'url' || e.type === 'text_link' || (e.type === 'custom_emoji' && /^\d{5,30}$/.test(String(e.custom_emoji_id))));
     if (supported.length === 0) return null;
 
     const points = new Set([0, text.length]);
@@ -35,6 +35,8 @@ function entitiesToHtml(text, entities, level) {
         if (start >= end) continue;
         const segment = text.slice(start, end);
         let escaped = escapeHtml(segment);
+        const ceEnt = supported.find(e => e.type === 'custom_emoji' && e.offset === start && e.offset + e.length === end);
+        if (ceEnt) { html += `<img class="ce" src="/api/customEmoji/${ceEnt.custom_emoji_id}" alt="${escaped}" loading="lazy" decoding="async">`; continue; }
         const covering = supported.filter(e => e.offset <= start && (e.offset + e.length) >= end);
 
         let opening = '', closing = '';

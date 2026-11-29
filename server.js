@@ -642,7 +642,7 @@ function rtHtml(rt) {
         case 'code': return `<code>${inner()}</code>`;
         case 'url': { const u = safeUrl(rt.url); return u ? `<a href="${u}" target="_blank" rel="noopener" class="text-blue-500">${inner()}</a>` : inner(); }
         case 'email': return `<span class="text-blue-500">${inner()}</span>`;
-        case 'custom_emoji': return escH(rt.alternative_text || '');
+        case 'custom_emoji': return rt.custom_emoji_id && /^\d{5,30}$/.test(String(rt.custom_emoji_id)) ? `<img class="ce" src="/api/customEmoji/${rt.custom_emoji_id}" alt="${escH(rt.alternative_text || '')}" loading="lazy" decoding="async">` : escH(rt.alternative_text || '');
         case 'mathematical_expression': return `<code>${escH(rt.expression || '')}</code>`;
         default: return inner() || escH(rt.username || rt.hashtag || rt.email_address || '');
     }
@@ -1959,6 +1959,26 @@ const REACTION_EMOJIS = ['😂', '😮', '😢', '🔥', '👍', '🎉', '🥰',
 // Premium custom-emoji reactions come from a Telegram custom emoji pack (key format "ce:<custom_emoji_id>")
 const PREMIUM_PACKS = (process.env.PREMIUM_EMOJI_PACKS || process.env.PREMIUM_EMOJI_PACK || 'DurovSkins,GoldUtyaEmoji').split(',').map(x => x.trim()).filter(Boolean);
 let premiumPackCache = { exp: 0, list: [] };
+// custom_emoji_id -> file_id of its static image (bounded LRU: a few KB of RAM, nothing written to disk; the browser caches the image for a year)
+const ceFileIds = new Map();
+const ceRemember = (id, fid) => { ceFileIds.delete(id); ceFileIds.set(id, fid); if (ceFileIds.size > 1500) ceFileIds.delete(ceFileIds.keys().next().value); };
+const ceStaticFileId = (st) => (st.is_animated || st.is_video) ? (st.thumbnail && st.thumbnail.file_id) : st.file_id;
+const cePending = new Map();
+app.get('/api/customEmoji/:id', async (req, res) => {
+    const id = String(req.params.id);
+    if (!/^\d{5,30}$/.test(id)) return res.status(404).end();
+    try {
+        let fid = ceFileIds.get(id);
+        if (!fid) {
+            if (!cePending.has(id)) cePending.set(id, bot.telegram.getCustomEmojiStickers([id]).finally(() => setTimeout(() => cePending.delete(id), 2000)));
+            const st = (await cePending.get(id) || [])[0];
+            fid = st && ceStaticFileId(st);
+            if (!fid) return res.status(404).end();
+            ceRemember(id, fid);
+        }
+        return proxyTelegramFile(req, res, fid, 'image');
+    } catch (e) { if (!res.headersSent) res.status(404).end(); }
+});
 async function getPremiumPack() {
     if (premiumPackCache.exp > Date.now()) return premiumPackCache.list;
     try {
@@ -1968,11 +1988,12 @@ async function getPremiumPack() {
                 const set = await bot.telegram.getStickerSet(name);
                 (set.stickers || []).filter(st => st.custom_emoji_id).slice(0, 16).forEach(st => list.push({
                     key: 'ce:' + st.custom_emoji_id, emoji: st.emoji || '⭐', pack: name,
-                    img: tgImageUrl((st.is_animated || st.is_video) ? (st.thumbnail && st.thumbnail.file_id) : st.file_id)
+                    img: ceStaticFileId(st) ? `/api/customEmoji/${st.custom_emoji_id}` : ''
                 }));
+                (set.stickers || []).forEach(st => { if (st.custom_emoji_id && ceStaticFileId(st)) ceRemember(st.custom_emoji_id, ceStaticFileId(st)); });
             } catch (e) { console.error('premium emoji pack failed:', name, e.message || e); }
         }
-        const ok = list.filter(x => x.img && !x.img.endsWith('undefined'));
+        const ok = list.filter(x => x.img);
         premiumPackCache = { exp: Date.now() + (ok.length ? 6 * 3600e3 : 60e3), list: ok };
     } catch (e) { console.error('premium emoji pack failed:', e.message || e); premiumPackCache.exp = Date.now() + 60e3; }
     return premiumPackCache.list;
