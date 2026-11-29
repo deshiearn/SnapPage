@@ -208,3 +208,5 @@ iOS-style admin: translucent header, pill tabs, icon stat tiles, dependency-free
 
 ### Premium reactions
 Custom-emoji reactions come from the Telegram packs `DurovSkins` and `GoldUtyaEmoji` (env `PREMIUM_EMOJI_PACKS`, comma separated, to change). Usable by Telegram Premium users or Level 3; others see them locked. Footer shows `SnapPagesBot · Version <package version> (<build>)`.
+
+- Reaction picker is Telegram-style: long-press → quick pill + ⌄ expand panel (slide a finger and release to pick). Premium custom emoji in **channel posts** (entities `custom_emoji`) render as the real emoji image in the app via `/api/customEmoji/:id` (static image, resolved on demand, bounded 1500-entry id cache in RAM, streamed — never stored; browsers cache it for a year).

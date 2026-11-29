@@ -20,27 +20,61 @@ function hideReactionPicker() {
     pickerTarget = null;
 }
 
+function rpOpt(e, i, lv) {
+    const need = REACTION_LEVEL[e] || 1, d = `style="animation-delay:${i * 28}ms"`;
+    return need > lv
+        ? `<button class="react-opt locked" ${d} onclick="tg.showAlert('Unlocks at Level ${need} — invite friends to level up!')">${e}<i class="fas fa-lock"></i></button>`
+        : `<button class="react-opt" ${d} onclick="pickReaction('${e}')">${e}</button>`;
+}
 function showReactionPicker(btn) {
     pickerTarget = btn;
     const p = document.getElementById('reactionPicker');
     const lv = (currentUser && currentUser.level) || 1;
     const mine = btn.dataset.react === 'video' ? (btn.closest('.rl-item') && currentUser && String(btn.closest('.rl-item').dataset.author) === String(currentUser.tg_id)) : !btn.closest('[data-view-post]');
-    const starOpt = mine || typeof sxStar !== 'function' ? '' : `<button class="react-opt sx-react" onclick="pickStarReaction()" aria-label="Send Stars">${sxStar()}<small>Stars</small></button><i class="react-sep"></i>`;
-    p.innerHTML = starOpt + REACTIONS.map((e, i) => {
-        const need = REACTION_LEVEL[e] || 1;
-        return need > lv
-            ? `<button class="react-opt locked" style="animation-delay:${i * 40}ms" onclick="tg.showAlert('Unlocks at Level ${need} — invite friends to level up!')">${e}<i class="fas fa-lock"></i></button>`
-            : `<button class="react-opt" style="animation-delay:${i * 40}ms" onclick="pickReaction('${e}')">${e}</button>`;
-    }).join('') + (PREMIUM.length ? '<i class="react-sep"></i>' + PREMIUM.map((x, i) => canPremiumReact()
-        ? `<button class="react-opt ce-opt" style="animation-delay:${(i + 10) * 40}ms" onclick="pickReaction('${x.key}')"><img class="ce" src="${x.img}" alt="${x.emoji}"></button>`
-        : `<button class="react-opt ce-opt locked" style="animation-delay:${(i + 10) * 40}ms" onclick="tg.showAlert('Premium reactions are for Telegram Premium users or Level 3.')"><img class="ce" src="${x.img}" alt=""><i class="fas fa-lock"></i></button>`).join('') : '');
+    const starOpt = mine || typeof sxStar !== 'function' ? '' : `<button class="react-opt sx-react" onclick="pickStarReaction()" aria-label="Send Stars">${sxStar()}<small>Stars</small></button>`;
+    const quick = REACTIONS.slice(0, 6), rest = REACTIONS.slice(6);
+    const prem = canPremiumReact();
+    const premHtml = PREMIUM.map((x, i) => prem
+        ? `<button class="react-opt ce-opt" style="animation-delay:${i * 14}ms" onclick="pickReaction('${x.key}')"><img class="ce" src="${x.img}" alt="${x.emoji}" loading="lazy" decoding="async"></button>`
+        : `<button class="react-opt ce-opt locked" style="animation-delay:${i * 14}ms" onclick="tg.showAlert('Premium reactions are for Telegram Premium users or Level 3.')"><img class="ce" src="${x.img}" alt="" loading="lazy" decoding="async"><i class="fas fa-lock"></i></button>`).join('');
+    p.className = 'rp';
+    p.innerHTML = `<div class="rp-quick">${starOpt}${quick.map((e, i) => rpOpt(e, i, lv)).join('')}<button class="rp-more" onclick="rpToggle()" aria-label="More"><i class="fas fa-chevron-down"></i></button></div>
+        <div class="rp-full"><div class="rp-in"><div class="rp-grid">${rest.map((e, i) => rpOpt(e, i, lv)).join('')}${premHtml}</div></div></div>`;
     p.classList.remove('hidden');
     const r = btn.getBoundingClientRect();
-    const w = p.offsetWidth || 260;
+    const w = p.offsetWidth || 300;
     p.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
-    p.style.top = Math.max(8, r.top - p.offsetHeight - 8) + 'px';
+    p.style.top = Math.max(8, r.top - p.offsetHeight - 10) + 'px';
+    p.style.transformOrigin = `${Math.max(10, Math.min(90, ((r.left + r.width / 2) - parseFloat(p.style.left)) / w * 100))}% 100%`;
+    rpSlide.on = true; rpSlide.moved = false;
     try { tg.HapticFeedback.impactOccurred('medium'); } catch (e) {}
 }
+window.rpToggle = () => {
+    const p = document.getElementById('reactionPicker');
+    p.classList.toggle('open');
+    try { tg.HapticFeedback.selectionChanged(); } catch (e) {}
+    setTimeout(() => {   // keep it on screen once it has grown
+        const r = p.getBoundingClientRect();
+        if (r.bottom > window.innerHeight - 8) p.style.top = Math.max(8, window.innerHeight - 8 - r.height) + 'px';
+    }, 260);
+};
+// Telegram-style: keep the finger down and slide over a reaction, release to pick it
+const rpSlide = { on: false, moved: false, x: 0, y: 0 };
+document.addEventListener('pointermove', (e) => {
+    if (!rpSlide.on) return;
+    if (Math.abs(e.clientX - rpSlide.x) + Math.abs(e.clientY - rpSlide.y) > 10) rpSlide.moved = true;
+    const el = document.elementFromPoint(e.clientX, e.clientY), o = el && el.closest('#reactionPicker .react-opt');
+    document.querySelectorAll('#reactionPicker .rp-hot').forEach(x => { if (x !== o) x.classList.remove('rp-hot'); });
+    if (o) o.classList.add('rp-hot');
+}, { passive: true });
+document.addEventListener('pointerdown', (e) => { rpSlide.x = e.clientX; rpSlide.y = e.clientY; }, true);
+document.addEventListener('pointerup', (e) => {
+    if (!rpSlide.on) return;
+    rpSlide.on = false;
+    const el = document.elementFromPoint(e.clientX, e.clientY), o = el && el.closest('#reactionPicker .react-opt, #reactionPicker .rp-more');
+    document.querySelectorAll('#reactionPicker .rp-hot').forEach(x => x.classList.remove('rp-hot'));
+    if (rpSlide.moved && o) o.click();
+});
 
 // ---- Reaction summary row (like Telegram: ❤️ 3  😂 2  🔥 1 — your own reaction is highlighted) ----
 function reactionTotals(hearts, reactions) {
