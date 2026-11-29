@@ -102,7 +102,7 @@ function buildPostCardHtml(post) {
     if (price > 0 && !post.locked && currentUser && String(post.author_id) === String(currentUser.tg_id)) imgHtml = sxOwnerStrip(post) + imgHtml;
 
     const isRich = post.rich && post.rich.blocks && post.rich.blocks.length;
-    const captionHtml = animateEmojis(formatCaption(post.text, post.author_level || 1, post.entities));
+    const captionHtml = animateEmojis(formatCaption(post.text, post.type === 'channel' ? 3 : (post.author_level || 1), post.entities));
     const hasLiked = post.likes_users && currentUser && post.likes_users.includes(currentUser.tg_id);
     const myReaction = currentUser && post.reactions ? (post.reactions[currentUser.tg_id] || '') : '';
     const likeCount = (post.likes_count || 0) + Object.keys(post.reactions || {}).length;

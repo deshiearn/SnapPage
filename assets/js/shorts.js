@@ -64,7 +64,7 @@ function renderShortItem(v) {
     const shortLikeCount = (v.likes_count || 0) + Object.keys(v.reactions || {}).length;
     const hasLiked = v.likes_users && currentUser && v.likes_users.includes(currentUser.tg_id);
     const verifiedIcon = premBadge(v.author_verified);
-    const captionHtml = animateEmojis(formatCaption(v.caption, v.author_level || 1, v.entities));
+    const captionHtml = animateEmojis(formatCaption(v.caption, v.type === 'channel' ? 3 : (v.author_level || 1), v.entities));
     const mine = currentUser && (String(v.author_id) === String(currentUser.tg_id) || (currentUser.channels || []).some(c => String(c.id) === String(v.author_id)));
     const showFollow = !mine && !v.is_following && v.type !== 'channel';
     const avatar = v.author_photo || 'https://ui-avatars.com/api/?name=U';

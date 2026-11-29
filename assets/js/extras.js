@@ -186,7 +186,7 @@ window.clearHomeSearch = () => {
 };
 
 function buildVideoResultCardHtml(v) {
-    const captionHtml = animateEmojis(formatCaption(v.caption || v.text, v.author_level || 1, v.entities));
+    const captionHtml = animateEmojis(formatCaption(v.caption || v.text, v.type === 'channel' ? 3 : (v.author_level || 1), v.entities));
     return `
         <div class="bg-white p-4 rounded-xl shadow-sm border mb-4 fade-in">
             <div class="flex items-center gap-3 mb-3 cursor-pointer" onclick="openProfileLink('${v.type}', '${v.author_id}', '${v.author_username || ''}')">
