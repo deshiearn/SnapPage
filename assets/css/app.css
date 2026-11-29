@@ -869,3 +869,4 @@ img.ce{width:1.25em;height:1.25em;object-fit:contain;vertical-align:-.25em;displ
 .rp-grid::-webkit-scrollbar{display:none}
 .rp .ce-opt img.ce{width:32px;height:32px}
 .rp-quick{overflow:visible}.rp .react-opt{width:min(42px,10.6vw)}
+.rp .sx-react.own{opacity:.55}

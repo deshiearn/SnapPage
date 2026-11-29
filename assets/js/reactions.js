@@ -31,7 +31,7 @@ function showReactionPicker(btn) {
     const p = document.getElementById('reactionPicker');
     const lv = (currentUser && currentUser.level) || 1;
     const mine = btn.dataset.react === 'video' ? (btn.closest('.rl-item') && currentUser && String(btn.closest('.rl-item').dataset.author) === String(currentUser.tg_id)) : !btn.closest('[data-view-post]');
-    const starOpt = mine || typeof sxStar !== 'function' ? '' : `<button class="react-opt sx-react" onclick="pickStarReaction()" aria-label="Send Stars">${sxStar()}<small>Stars</small></button>`;
+    const starOpt = typeof sxStar !== 'function' ? '' : `<button class="react-opt sx-react${mine ? ' own' : ''}" onclick="${mine ? `hideReactionPicker();sxToast('You can\\'t send Stars to your own content')` : 'pickStarReaction()'}" aria-label="Send Stars">${sxStar()}<small>Stars</small></button>`;
     const quick = REACTIONS.slice(0, 6), rest = REACTIONS.slice(6);
     const prem = canPremiumReact();
     const premHtml = PREMIUM.map((x, i) => prem
