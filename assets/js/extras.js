@@ -114,7 +114,7 @@ function renderChannels() {
     list.innerHTML = '';
     (currentUser.channels || []).forEach(c => {
         const isVerified = c.verified || (currentUser && currentUser.is_verified);
-        const badge = isVerified ? ' <i class="fas fa-check-circle verified-badge"></i>' : '';
+        const badge = premBadge(isVerified);
         list.innerHTML += `<div class="flex items-center justify-between bg-gray-50 p-2 rounded-lg border text-gray-900 animate-none">
             <div class="flex items-center gap-2 cursor-pointer" onclick="openProfileLink('channel', '${c.id}', '${c.username || ''}')">
                 <img src="${c.photo}" class="w-8 h-8 rounded-full">
@@ -159,7 +159,7 @@ async function performHomeSearch(query) {
             html += '<div class="srch-sec"><div class="srch-h">People & Channels</div>' + people.map(p => `
                 <button class="srch-person" onclick="openProfile('${p.id}')">
                     <img src="${p.photo || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(p.name || 'U')}" class="srch-av" loading="lazy" onerror="this.src='https://ui-avatars.com/api/?name=U'">
-                    <span class="srch-meta"><b>${escapeHtml(p.name || 'User')}${p.verified ? ' <i class="fas fa-check-circle" style="color:#3b82f6"></i>' : ''}</b><small>${p.username ? '@' + escapeHtml(p.username) : (p.type === 'channel' ? 'Channel' : 'User')}</small></span>
+                    <span class="srch-meta"><b>${escapeHtml(p.name || 'User')}${premBadge(p.verified)}</b><small>${p.username ? '@' + escapeHtml(p.username) : (p.type === 'channel' ? 'Channel' : 'User')}</small></span>
                     <i class="fas fa-chevron-right opacity-40"></i>
                 </button>`).join('') + '</div>';
         }
