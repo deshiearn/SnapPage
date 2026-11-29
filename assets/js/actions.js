@@ -177,7 +177,7 @@ function commentHtml(c, isReply, pending) {
     return `<div data-comment-id="${c.id}" class="cm-item${isReply ? ' cm-reply' : ''}${pending ? ' pending' : ''}">
         ${cmAvatar(c)}
         <div class="cm-main">
-            <div class="cm-name">${escapeHtml(c.author_name || 'User')}${c.author_verified ? ' <i class="fas fa-check-circle"></i>' : ''}</div>
+            <div class="cm-name">${escapeHtml(c.author_name || 'User')}${c.author_verified ? ' <i class="fas fa-check-circle"></i>' : ''}${premBadge(c.author_premium)}</div>
             <div class="cm-text">${safe}</div>
             <div class="cm-meta"><span>${typeof timeAgo === 'function' ? timeAgo(c.created_at) : ''}</span>
                 <button onclick="startReply('${c.id}')">Reply</button>
