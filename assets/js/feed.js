@@ -106,7 +106,7 @@ function buildPostCardHtml(post) {
     const hasLiked = post.likes_users && currentUser && post.likes_users.includes(currentUser.tg_id);
     const myReaction = currentUser && post.reactions ? (post.reactions[currentUser.tg_id] || '') : '';
     const likeCount = (post.likes_count || 0) + Object.keys(post.reactions || {}).length;
-    const verifiedIcon = (post.author_verified ? ' <i class="fas fa-check-circle verified-badge"></i>' : '') + premBadge(post.author_premium) + (post.author_founder ? ' <i class="fas fa-crown founder-mini" title="Founder"></i>' : '');
+    const verifiedIcon = premBadge(post.author_verified) + (post.author_founder ? ' ' + founderBadge() : '');
     const pinnedBadge = post.is_pinned ? '<span class="text-[9px] px-2 py-0.5 rounded-full bg-yellow-100 text-yellow-800 font-bold ml-1"><i class="fas fa-thumbtack"></i> Pinned</span>' : '';
 
     // FIXED: Dynamic Level Badge with [Channel] or [User] labels

@@ -20,8 +20,9 @@ function linkifyBotMentions(escapedText) {
     );
 }
 
-// Telegram Premium users get a premium-emoji badge next to their name
-const premBadge = (on) => on ? ' <img class="ce pbadge" src="/api/badgeEmoji?v=1" alt="Premium" loading="lazy" decoding="async">' : '';
+// Verified (blue badge) accounts and channels show a premium emoji instead of the blue check; the founder gets their own emoji
+const premBadge = (on) => on ? ' <img class="ce pbadge" src="/api/badgeEmoji?v=2" alt="Verified" loading="lazy" decoding="async">' : '';
+const founderBadge = (cls) => `<img class="ce ${cls || 'pbadge'}" src="/api/founderEmoji?v=1" alt="Founder" loading="lazy" decoding="async">`;
 
 function entitiesToHtml(text, entities, level) {
     if (!entities || !Array.isArray(entities) || entities.length === 0) return null;

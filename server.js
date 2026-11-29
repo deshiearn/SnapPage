@@ -1971,22 +1971,23 @@ const REACTION_EMOJIS = ['😂', '😮', '😢', '🔥', '👍', '🎉', '🥰',
 const PREMIUM_PACKS = (process.env.PREMIUM_EMOJI_PACKS || process.env.PREMIUM_EMOJI_PACK || 'DurovSkins,GoldUtyaEmoji').split(',').map(x => x.trim()).filter(Boolean);
 let premiumPackCache = { exp: 0, list: [] };
 // custom_emoji_id -> file_id of its static image (bounded LRU: a few KB of RAM, nothing written to disk; the browser caches the image for a year)
-// Premium badge: one emoji of a pack, resolved once (BADGE_PACK / BADGE_INDEX: 2nd row, 5th emoji = index 12 with 8 per row)
-const BADGE_PACK = process.env.BADGE_EMOJI_PACK || 'CenterOfPacks66572647';
-const BADGE_INDEX = parseInt(process.env.BADGE_EMOJI_INDEX || '12');
-let badgeFid = null, badgeExp = 0;
-app.get('/api/badgeEmoji', async (req, res) => {
+// Badges: one emoji from a pack each, resolved once and streamed (verified/"premium" badge, founder mark)
+const BADGES = {
+    badgeEmoji: { pack: process.env.BADGE_EMOJI_PACK || 'CenterOfPacks66572647', index: parseInt(process.env.BADGE_EMOJI_INDEX || '12'), fid: null, exp: 0 },
+    founderEmoji: { pack: process.env.FOUNDER_EMOJI_PACK || 'Taj_Mehyar', index: parseInt(process.env.FOUNDER_EMOJI_INDEX || '0'), fid: null, exp: 0 }
+};
+Object.keys(BADGES).forEach(name => app.get('/api/' + name, async (req, res) => {
+    const B = BADGES[name];
     try {
-        if (!badgeFid || badgeExp < Date.now()) {
-            const set = await bot.telegram.getStickerSet(BADGE_PACK);
-            const st = (set.stickers || [])[BADGE_INDEX] || (set.stickers || [])[0];
-            badgeFid = st && ceStaticFileId(st); badgeExp = Date.now() + 12 * 3600e3;
+        if (!B.fid || B.exp < Date.now()) {
+            const set = await bot.telegram.getStickerSet(B.pack);
+            const st = (set.stickers || [])[B.index] || (set.stickers || [])[0];
+            B.fid = st && ceStaticFileId(st); B.exp = Date.now() + 12 * 3600e3;
         }
-        if (!badgeFid) return res.status(404).end();
-        res.set('X-Badge', '1');
-        return proxyTelegramFile(req, res, badgeFid, 'image');
+        if (!B.fid) return res.status(404).end();
+        return proxyTelegramFile(req, res, B.fid, 'image');
     } catch (e) { if (!res.headersSent) res.status(404).end(); }
-});
+}));
 const ceFileIds = new Map();
 const ceRemember = (id, fid) => { ceFileIds.delete(id); ceFileIds.set(id, fid); if (ceFileIds.size > 1500) ceFileIds.delete(ceFileIds.keys().next().value); };
 const ceStaticFileId = (st) => (st.is_animated || st.is_video) ? (st.thumbnail && st.thumbnail.file_id) : st.file_id;

@@ -30,7 +30,7 @@ window.openProfile = async (authorId) => {
 
 function renderProfile(p) {
     const isChannel = p.type === 'channel';
-    const verified = ((p.verified || p.founder) ? ' <i class="fas fa-check-circle text-blue-500 text-base"></i>' : '') + premBadge(p.premium);
+    const verified = premBadge(p.verified || p.founder);
     const handle = p.handle || p.username;
     const followBtn = p.isSelf
         ? `<button onclick="closeSheet('profileModalBg','profileSheet');openEditProfile()" class="follow-btn following"><i class="fas fa-pen"></i> ${t('edit_profile')}</button>`
@@ -39,14 +39,14 @@ function renderProfile(p) {
     const tgBtn = canTg
         ? `<button onclick="openProfileLink('${p.type}', '${p.id}', '${p.username || ''}')" class="pf-tg-btn"><i class="fas fa-paper-plane"></i> ${isChannel ? t('visit_tg') : t('chat_tg')}</button>` : '';
     const founder = p.founder
-        ? `<div class="founder-pill"><i class="fas fa-crown founder-star"></i> ${t('founder')}</div>` : '';
+        ? `<div class="founder-pill">${founderBadge('fdpill')} ${t('founder')}</div>` : '';
     document.getElementById('profileBody').innerHTML = `
         <div class="pf-hero ${p.founder ? 'pf-founder' : ''}" style="${heroStyle(p.id)}">
             <button onclick="closeSheet('profileModalBg','profileSheet')" class="tgme-circle" style="left:14px;top:18px" aria-label="Close"><i class="fas fa-times"></i></button>
             <button onclick="shareProfileLink()" class="tgme-circle" style="right:14px;top:18px" aria-label="Share"><i class="fas fa-share"></i></button>
             ${p.founder ? '<span class="fd-orb o1"></span><span class="fd-orb o2"></span><i class="fd-sp s1"></i><i class="fd-sp s2"></i><i class="fd-sp s3"></i><i class="fd-sp s4"></i><i class="fd-sp s5"></i><i class="fd-sp s6"></i>' : ''}
             ${p.founder
-                ? `<div class="fd-avwrap"><i class="fas fa-crown fd-crown"></i><div class="fd-ring"><img src="${p.photo}" class="pf-avatar" onerror="this.src='https://ui-avatars.com/api/?name=U'"></div></div>`
+                ? `<div class="fd-avwrap"><img class="fd-crown fd-emoji" src="/api/founderEmoji?v=1" alt="Founder"><div class="fd-ring"><img src="${p.photo}" class="pf-avatar" onerror="this.src='https://ui-avatars.com/api/?name=U'"></div></div>`
                 : `<img src="${p.photo}" class="pf-avatar" onerror="this.src='https://ui-avatars.com/api/?name=U'">`}
             <h2 class="pf-name">${escapeHtml(p.name || 'User')}${verified}</h2>
             ${founder}
