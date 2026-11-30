@@ -884,3 +884,15 @@ img.ce.pbadge{width:1.15em;height:1.15em;vertical-align:-.2em;margin-left:2px}
 
 .fd-crown.fd-emoji{width:34px;height:34px;margin-left:-17px;top:-26px;font-size:0;object-fit:contain}
 img.ce.fdpill{width:1.3em;height:1.3em;vertical-align:-.3em}
+
+/* text stories */
+.stc-text{position:relative;width:100%;height:100%;max-height:100%;border-radius:20px;display:flex;align-items:center;justify-content:center;padding:24px;transition:background .3s}
+.stc-text textarea{width:100%;background:none;border:0!important;outline:none;resize:none;text-align:center;color:#fff;font-size:30px;font-weight:700;line-height:1.25;box-shadow:none!important;padding:0}
+.stc-text textarea::placeholder{color:rgba(255,255,255,.55)}
+.stc-bgs{position:absolute;left:0;right:0;bottom:14px;display:flex;gap:10px;justify-content:center}
+.stc-bgs button{width:28px;height:28px;border-radius:50%;border:2px solid rgba(255,255,255,.5);transition:transform .2s cubic-bezier(.3,1.6,.5,1)}
+.stc-bgs button.on{transform:scale(1.25);border-color:#fff}
+.sv-text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:96px 28px 120px}
+.sv-text.hidden{display:none}
+.sv-text p{color:#fff;font-weight:700;text-align:center;line-height:1.28;white-space:pre-wrap;word-break:break-word;text-shadow:0 2px 14px rgba(0,0,0,.18);animation:svTxt .5s cubic-bezier(.2,1.2,.4,1)}
+@keyframes svTxt{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
