@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="/assets/css/icons.css?v=__V__">
     <link rel="stylesheet" href="/assets/css/tailwind.css?v=__V__">
     <link rel="stylesheet" href="/assets/css/admin.css?v=__V__">
-    <link rel="preload" href="/assets/fonts/fa-solid.woff?h=5b0ab836" as="font" type="font/woff" crossorigin>
+    <link rel="preload" href="/assets/fonts/fa-solid.woff?h=01596598" as="font" type="font/woff" crossorigin>
 
 </head>
 <body class="bg-gray-100 text-gray-900 font-sans">
@@ -34,7 +34,10 @@
     <div id="adminPanelContent" class="hidden">
         <div class="ad-tabs">
             <button class="admin-tab-btn active" data-tab="dashboard" onclick="switchAdminTab('dashboard')">Dashboard</button>
-            <button class="admin-tab-btn" data-tab="manage" onclick="switchAdminTab('manage')">Manage</button>
+            <button class="admin-tab-btn" data-tab="users" onclick="switchAdminTab('users')">Users</button>
+            <button class="admin-tab-btn" data-tab="content" onclick="switchAdminTab('content')">Content</button>
+            <button class="admin-tab-btn" data-tab="channels" onclick="switchAdminTab('channels')">Channels</button>
+            <button class="admin-tab-btn" data-tab="manage" onclick="switchAdminTab('manage')">Reports</button>
             <button class="admin-tab-btn" data-tab="broadcast" onclick="switchAdminTab('broadcast')">Broadcast</button>
             <button class="admin-tab-btn" data-tab="ads" onclick="switchAdminTab('ads')">Ads</button>
             <button class="admin-tab-btn" data-tab="stars" onclick="switchAdminTab('stars')">Stars</button>
@@ -47,10 +50,46 @@
             <!-- DASHBOARD TAB -->
             <div id="admin-tab-dashboard" class="admin-tab-content active space-y-4">
                 <div class="ad-tiles">
-                    <div class="ad-tile"><span class="ad-ic" style="--c:#0a84ff"><i class="fas fa-users"></i></span><b id="adminStatUsers">0</b><small>Active users</small></div>
-                    <div class="ad-tile"><span class="ad-ic" style="--c:#30d158"><i class="fas fa-newspaper"></i></span><b id="adminStatPosts">0</b><small>Posts</small></div>
-                    <div class="ad-tile"><span class="ad-ic" style="--c:#bf5af2"><i class="fas fa-tower-broadcast"></i></span><b id="adminStatChannels">0</b><small>Channels</small></div>
-                    <div class="ad-tile"><span class="ad-ic" style="--c:#ff453a"><i class="fas fa-flag"></i></span><b id="adminStatReports">0</b><small>Reports</small></div>
+                    <div class="ad-tile"><span class="ad-ic" style="--c:#0a84ff"><i class="fas fa-users"></i></span><b id="adminStatUsers">0</b><small>Total users</small></div>
+                    <div class="ad-tile"><span class="ad-ic" style="--c:#30d158"><i class="fas fa-bolt"></i></span><b id="adStActive">0</b><small>Active today</small></div>
+                    <div class="ad-tile"><span class="ad-ic" style="--c:#5e5ce6"><i class="fas fa-calendar-week"></i></span><b id="adStWeek">0</b><small>Active 7 days</small></div>
+                    <div class="ad-tile"><span class="ad-ic" style="--c:#ff9f0a"><i class="fas fa-calendar"></i></span><b id="adStMonth">0</b><small>Active 30 days</small></div>
+                </div>
+                <p id="adActiveNote" class="text-[11px] text-gray-400 hidden">Active users need the <b>last_active_date</b> column (SQL 07). Until it exists these show 0.</p>
+                <div class="ad-card">
+                    <h4 class="ad-h">App at a glance</h4>
+                    <div class="ad-grid">
+                        <div class="ad-mini"><b id="adStNew">0</b><small>New today</small></div>
+                        <div class="ad-mini"><b id="adStNew7">0</b><small>New 7 days</small></div>
+                        <div class="ad-mini"><b id="adminStatPosts">0</b><small>Posts</small></div>
+                        <div class="ad-mini"><b id="adStReels">0</b><small>Reels</small></div>
+                        <div class="ad-mini"><b id="adStStories">0</b><small>Stories</small></div>
+                        <div class="ad-mini"><b id="adStComments">0</b><small>Comments</small></div>
+                        <div class="ad-mini"><b id="adminStatChannels">0</b><small>Channels</small></div>
+                        <div class="ad-mini"><b id="adStVerified">0</b><small>Verified</small></div>
+                        <div class="ad-mini"><b id="adminStatReports">0</b><small>Reports</small></div>
+                        <div class="ad-mini"><b id="adStBanned">0</b><small>Banned users</small></div>
+                        <div class="ad-mini"><b id="adStBannedCh">0</b><small>Banned channels</small></div>
+                        <div class="ad-mini"><b id="adStUnlocks">0</b><small>Unlocks</small></div>
+                    </div>
+                </div>
+                <div class="ad-card">
+                    <h4 class="ad-h">Stars economy</h4>
+                    <div class="ad-row"><span>Deposits (paid)</span><b id="adStDep">0</b></div>
+                    <div class="ad-row"><span>Stars deposited</span><b id="adStDepStars">0</b></div>
+                    <div class="ad-row"><span>Stars in wallets</span><b id="adStWallets">0</b></div>
+                    <div class="ad-row"><span>Payouts waiting</span><b id="adStPend">0</b></div>
+                    <div class="ad-row"><span>Payouts done</span><b id="adStPaid">0</b></div>
+                    <button onclick="switchAdminTab('stars')" class="ad-link">Open Stars &amp; payouts <i class="fas fa-chevron-right"></i></button>
+                </div>
+                <div class="ad-card">
+                    <h4 class="ad-h">Quick actions</h4>
+                    <div class="ad-actions">
+                        <button onclick="switchAdminTab('users')"><i class="fas fa-user-gear"></i>Users</button>
+                        <button onclick="switchAdminTab('manage')"><i class="fas fa-flag"></i>Reports</button>
+                        <button onclick="switchAdminTab('broadcast')"><i class="fas fa-bullhorn"></i>Broadcast</button>
+                        <button onclick="switchAdminTab('system')"><i class="fas fa-server"></i>System</button>
+                    </div>
                 </div>
 
                 <div class="ad-card">
@@ -69,6 +108,31 @@
                     <div class="ad-row"><span>Uptime</span><b id="adminStatUptime">0s</b></div>
                 </div>
             </div>
+
+            <!-- USERS TAB -->
+            <div id="admin-tab-users" class="admin-tab-content space-y-3">
+                <div class="ad-search"><i class="fas fa-magnifying-glass"></i><input id="usQ" placeholder="Search name, @username or Telegram ID" oninput="usDebounce()"></div>
+                <div class="ad-seg" id="usSort"><button data-v="new" class="on">Newest</button><button data-v="active">Active</button><button data-v="stars">Stars</button><button data-v="verified">Verified</button></div>
+                <div id="usList" class="ad-list"></div>
+                <button id="usMore" class="ad-more hidden" onclick="loadUsers(true)">Load more</button>
+            </div>
+
+            <!-- CONTENT TAB -->
+            <div id="admin-tab-content" class="admin-tab-content space-y-3">
+                <div class="ad-seg" id="ctKind"><button data-v="post" class="on">Posts</button><button data-v="video">Reels</button><button data-v="story">Stories</button></div>
+                <div id="ctList" class="ad-list"></div>
+                <button id="ctMore" class="ad-more hidden" onclick="loadContent(true)">Load more</button>
+            </div>
+
+            <!-- CHANNELS TAB -->
+            <div id="admin-tab-channels" class="admin-tab-content space-y-3">
+                <div class="ad-search"><i class="fas fa-magnifying-glass"></i><input id="chQ" placeholder="Search channel name, @username or ID" oninput="chDebounce()"></div>
+                <p id="chSum" class="text-[11px] text-gray-400"></p>
+                <div id="chList" class="ad-list"></div>
+            </div>
+
+            <!-- USER SHEET -->
+            <div id="usSheet" class="ad-sheet hidden" onclick="if(event.target===this)closeUserSheet()"><div class="ad-sheetbox" id="usSheetBox"></div></div>
 
             <!-- MANAGE TAB -->
             <div id="admin-tab-manage" class="admin-tab-content space-y-3">
@@ -165,6 +229,7 @@
                     <button onclick="saveStars()" class="w-full bg-blue-600 text-white py-2 rounded-lg text-sm font-bold">Save switches</button>
                 </div>
                 <div class="bg-white p-4 rounded-2xl border"><h4 class="font-bold text-sm mb-2"><i class="fas fa-money-bill-transfer text-green-600"></i> Payout requests</h4><div id="stPayouts" class="text-xs space-y-2"></div></div>
+                <div class="bg-white p-4 rounded-2xl border"><h4 class="font-bold text-sm mb-2"><i class="fas fa-receipt text-blue-500"></i> Recent money activity</h4><div class="ad-seg" id="lgKind"><button data-v="deposits" class="on">Deposits</button><button data-v="payouts">Payouts</button><button data-v="txns">Wallet</button></div><div id="lgList" class="text-xs mt-2"></div></div>
                 <div class="bg-white p-4 rounded-2xl border space-y-2">
                     <h4 class="font-bold text-sm"><i class="fas fa-gift text-pink-500"></i> Give / take Stars</h4>
                     <div class="flex gap-2"><input id="stUid" class="flex-1 bg-gray-50 border rounded-lg p-2 text-sm outline-none" placeholder="Telegram ID"><input id="stAmt" type="number" class="w-24 bg-gray-50 border rounded-lg p-2 text-sm outline-none" placeholder="± Stars"><button onclick="grantStars()" class="px-4 bg-green-600 text-white rounded-lg text-sm font-bold">Apply</button></div>
@@ -384,7 +449,10 @@
             if (tab === 'settings') loadAdminSettings();
             if (tab === 'ads') loadAds();
             if (tab === 'system') loadSystem();
-            if (tab === 'stars') loadStars();
+            if (tab === 'stars') { loadStars(); loadLedger(); }
+            if (tab === 'users') loadUsers();
+            if (tab === 'content') loadContent();
+            if (tab === 'channels') loadChannels();
         };
 
         async function loadStars() {
@@ -494,6 +562,7 @@
 
             const ram = Math.min(100, Math.round((data.ramUsedMB / 512) * 100));
             const rb = document.getElementById('adRamBar'); rb.style.width = ram + '%'; rb.className = ram > 85 ? 'bad' : ram > 65 ? 'warn' : '';
+            loadOverview();
             adSeries = data.series || { labels: data.activity.labels, posts: data.activity.counts, reels: [], users: [] };
             drawAdChart();
         }
@@ -538,6 +607,117 @@
             };
             const end = () => { curL.style.opacity = 0; dot.style.opacity = 0; tip.style.opacity = 0; };
             svg.addEventListener('pointermove', move); svg.addEventListener('pointerdown', move); svg.addEventListener('pointerleave', end); svg.addEventListener('pointerup', () => setTimeout(end, 1200));
+        }
+
+
+        // ================= Control center: overview, users, content, channels, ledger =================
+        const $ = (id) => document.getElementById(id);
+        const fmt = (n) => n == null ? '–' : Number(n).toLocaleString('en-US');
+        const ago = (iso) => { if (!iso) return '—'; const t = new Date(iso).getTime(); if (isNaN(t)) return String(iso).slice(0, 10); const m = Math.floor((Date.now() - t) / 60000); return m < 1 ? 'now' : m < 60 ? m + 'm ago' : m < 1440 ? Math.floor(m / 60) + 'h ago' : Math.floor(m / 1440) + 'd ago'; };
+        const initial = (n) => esc((n || '?').trim().charAt(0).toUpperCase() || '?');
+        const avatar = (u) => u.photo_url ? `<img class="ad-av" loading="lazy" src="${esc(u.photo_url)}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ad-av ph',textContent:'${initial(u.name)}'}))">` : `<span class="ad-av ph">${initial(u.name)}</span>`;
+        const dbn = (fn, ms = 350) => { let t; return () => { clearTimeout(t); t = setTimeout(fn, ms); }; };
+        function segBind(id, cb) { document.addEventListener('click', (e) => { const b = e.target.closest('#' + id + ' button'); if (!b) return; b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); cb(b.dataset.v); }); }
+
+        async function loadOverview() {
+            const o = await adminFetch('/api/admin/overview');
+            if (!o || o.error) return;
+            const set = (id, v) => { const el = $(id); if (el) el.innerText = fmt(v); };
+            set('adminStatUsers', o.users); set('adStActive', o.active.today); set('adStWeek', o.active.week); set('adStMonth', o.active.month);
+            $('adActiveNote').classList.toggle('hidden', o.active.hasColumn);
+            set('adStNew', o.growth.today); set('adStNew7', o.growth.week); set('adminStatPosts', o.posts); set('adStReels', o.videos); set('adStStories', o.stories);
+            set('adStComments', o.comments); set('adminStatChannels', o.channels); set('adStVerified', o.verified); set('adminStatReports', o.reports);
+            set('adStBanned', o.banned); set('adStBannedCh', o.bannedCh); set('adStUnlocks', o.stars.unlocks);
+            set('adStDep', o.stars.deposits); set('adStDepStars', o.stars.depositStars); set('adStWallets', o.stars.inWallets);
+            $('adStPend').innerText = fmt(o.stars.payoutsPending) + ' (' + fmt(o.stars.payoutsPendingStars) + ' ⭐)'; set('adStPaid', o.stars.payoutsDone);
+        }
+
+        // ---- Users ----
+        let usPage = 0, usSortV = 'new';
+        const usDebounce = dbn(() => loadUsers());
+        segBind('usSort', (v) => { usSortV = v; loadUsers(); });
+        async function loadUsers(more) {
+            const list = $('usList');
+            if (!more) { usPage = 0; list.innerHTML = '<p class="ad-empty">Loading…</p>'; } else usPage++;
+            const d = await adminFetch('/api/admin/users', { q: $('usQ').value, page: usPage, sort: usSortV === 'verified' ? 'new' : usSortV, filter: usSortV === 'verified' ? 'verified' : '' });
+            if (!d || d.error) { list.innerHTML = `<p class="ad-empty text-red-500">${esc((d && d.error) || 'Error')}</p>`; return; }
+            const html = d.users.map(u => `<button class="ad-item" onclick="openUser('${esc(u.tg_id)}')">${avatar(u)}<span class="ad-it"><b>${esc(u.name)}${u.is_verified ? ' <i class="fas fa-circle-check" style="color:#0a84ff;font-size:12px"></i>' : ''}${u.banned ? ' <em class="ad-pill bad">banned</em>' : ''}${u.is_admin ? ' <em class="ad-pill">admin</em>' : ''}</b><small>${u.username ? '@' + esc(u.username) + ' · ' : ''}${esc(u.tg_id)}</small></span><span class="ad-meta">${u.stars_balance ? `<b>${fmt(u.stars_balance)} ⭐</b>` : ''}<small>${u.last_active_date ? 'active ' + esc(u.last_active_date.slice(5)) : 'joined ' + ago(u.created_at)}</small></span></button>`).join('');
+            if (more) list.insertAdjacentHTML('beforeend', html); else list.innerHTML = html || '<p class="ad-empty">No users found</p>';
+            $('usMore').classList.toggle('hidden', !d.more);
+        }
+        window.closeUserSheet = () => $('usSheet').classList.add('hidden');
+        window.openUser = async (id) => {
+            const box = $('usSheetBox'); $('usSheet').classList.remove('hidden'); box.innerHTML = '<p class="ad-empty">Loading…</p>';
+            const u = await adminFetch('/api/admin/userDetail', { id });
+            if (!u || u.error) { box.innerHTML = `<p class="ad-empty text-red-500">${esc((u && u.error) || 'Error')}</p>`; return; }
+            const tx = (u.txns || []).map(t => `<div class="ad-row"><span>${esc(t.kind)}${t.note ? ' · ' + esc(t.note).slice(0, 24) : ''}</span><b style="color:${t.amount < 0 ? '#ff453a' : '#30d158'}">${t.amount > 0 ? '+' : ''}${fmt(t.amount)}</b></div>`).join('');
+            box.innerHTML = `<div class="ad-grab"></div>
+                <div class="ad-uhead">${avatar({ photo_url: u.photo_url, name: u.name })}<div><b>${esc(u.name)}${u.verified ? ' <i class="fas fa-circle-check" style="color:#0a84ff"></i>' : ''}</b><small>${u.username ? '@' + esc(u.username) + ' · ' : ''}${esc(u.id)}</small>${u.banned ? '<em class="ad-pill bad">banned</em>' : ''}${u.premium ? ' <em class="ad-pill">TG Premium</em>' : ''}</div></div>
+                <div class="ad-grid ad-grid4"><div class="ad-mini"><b>${fmt(u.counts.posts)}</b><small>Posts</small></div><div class="ad-mini"><b>${fmt(u.counts.videos)}</b><small>Reels</small></div><div class="ad-mini"><b>${fmt(u.counts.comments)}</b><small>Comments</small></div><div class="ad-mini"><b>${fmt(u.counts.referrals)}</b><small>Referrals</small></div></div>
+                <div class="ad-card flat"><div class="ad-row"><span>Stars balance</span><b>${fmt(u.balance)} ⭐</b></div><div class="ad-row"><span>Joined</span><b>${esc((u.joined || '').slice(0, 10))}</b></div><div class="ad-row"><span>Last active</span><b>${esc(u.lastActive || '—')}</b></div><div class="ad-row"><span>Streak</span><b>${fmt(u.streak)} days</b></div>${u.referredBy ? `<div class="ad-row"><span>Referred by</span><b>${esc(u.referredBy)}</b></div>` : ''}<div class="ad-row"><span>Channels</span><b>${u.channels.length}</b></div></div>
+                ${u.channels.length ? `<div class="ad-chips">${u.channels.map(c => `<span>${esc(c.name || c.username || c.id)}${c.verified ? ' ✓' : ''}</span>`).join('')}</div>` : ''}
+                <div class="flex gap-2 mt-2"><input id="usAmt" type="number" class="flex-1 bg-gray-50 border rounded-lg p-2 text-sm outline-none" placeholder="± Stars"><button onclick="usGrant('${esc(u.id)}')" class="px-4 bg-green-600 text-white rounded-lg text-sm font-bold">Apply</button></div>
+                <div class="ad-btns">
+                    <button onclick="usBadge('${esc(u.id)}','${u.verified ? 'remove' : 'add'}')" class="b-blue">${u.verified ? 'Remove badge' : 'Give badge'}</button>
+                    ${u.banned ? `<button onclick="usUnban('${esc(u.id)}')" class="b-green">Unban</button>` : `<button onclick="usBan('${esc(u.id)}',true)" class="b-red">Delete data &amp; ban</button>`}
+                    <button onclick="usBan('${esc(u.id)}',false)" class="b-orange">Delete data</button>
+                </div>
+                ${tx ? `<h4 class="ad-h" style="margin-top:12px">Recent wallet activity</h4><div class="ad-card flat">${tx}</div>` : ''}
+                <button class="ad-close" onclick="closeUserSheet()">Close</button>`;
+        };
+        window.usGrant = async (id) => { const amount = parseInt($('usAmt').value); if (!amount) return showAlert('Enter a non-zero amount'); const d = await adminFetch('/api/admin/stars/grant', { userId: id, amount }); if (d && d.success) { showAlert('New balance: ' + d.balance + ' ⭐'); openUser(id); loadUsers(); } else showAlert((d && d.error) || 'Failed'); };
+        window.usBadge = async (id, action) => { const d = await adminFetch('/api/admin/setBadge', { targetId: id, type: 'user', action }); if (d && d.success) { openUser(id); loadUsers(); } else showAlert((d && d.error) || 'Failed'); };
+        window.usUnban = async (id) => { const d = await adminFetch('/api/admin/unbanUser', { id }); if (d && d.success) { openUser(id); loadUsers(); } else showAlert((d && d.error) || 'Failed'); };
+        window.usBan = (id, alsoBan) => showConfirm(alsoBan ? 'Delete ALL data of this user and ban them?' : 'Delete ALL data of this user?', async (ok) => { if (!ok) return; const d = await adminFetch('/api/admin/deleteUserData', { targetId: id, alsoBan }); if (d && d.success) { closeUserSheet(); loadUsers(); loadOverview(); } else showAlert((d && d.error) || 'Failed'); });
+
+        // ---- Content ----
+        let ctPage = 0, ctKindV = 'post';
+        segBind('ctKind', (v) => { ctKindV = v; loadContent(); });
+        async function loadContent(more) {
+            const list = $('ctList');
+            if (!more) { ctPage = 0; list.innerHTML = '<p class="ad-empty">Loading…</p>'; } else ctPage++;
+            const d = await adminFetch('/api/admin/content', { kind: ctKindV, page: ctPage });
+            if (!d || d.error) { list.innerHTML = `<p class="ad-empty text-red-500">${esc((d && d.error) || 'Error')}</p>`; return; }
+            const html = d.items.map(i => `<div class="ad-item static">${i.thumb ? `<img class="ad-th" loading="lazy" src="${esc(i.thumb)}">` : `<span class="ad-th ph"><i class="fas ${i.kind === 'video' ? 'fa-film' : i.kind === 'story' ? 'fa-circle-notch' : 'fa-align-left'}"></i></span>`}<span class="ad-it"><b>${esc(i.author)}${i.paid ? ' <em class="ad-pill">paid</em>' : ''}${i.media === 'text' ? ' <em class="ad-pill">text</em>' : ''}</b><small class="ad-txt">${esc(i.text) || '(no text)'}</small><small>${ago(i.at)}${i.likes ? ' · ❤ ' + i.likes : ''}</small></span><span class="ad-btns2"><button onclick="ctRemove('${i.kind}','${esc(i.id)}',false)" title="Remove"><i class="fas fa-trash"></i></button><button onclick="ctRemove('${i.kind}','${esc(i.id)}','${esc(i.authorId)}')" title="Remove and ban" class="red"><i class="fas fa-ban"></i></button></span></div>`).join('');
+            if (more) list.insertAdjacentHTML('beforeend', html); else list.innerHTML = html || '<p class="ad-empty">Nothing here yet</p>';
+            $('ctMore').classList.toggle('hidden', !d.more);
+        }
+        window.ctRemove = (kind, id, banId) => showConfirm(banId ? 'Remove this and ban the author? All their content is deleted.' : 'Remove this item?', async (ok) => {
+            if (!ok) return;
+            let d;
+            if (kind === 'story') { d = await adminFetch('/api/admin/removeStory', { id }); if (banId && d && d.success) d = await adminFetch('/api/admin/deleteUserData', { targetId: banId, alsoBan: true }); }
+            else if (banId) d = await adminFetch('/api/admin/removePostBanUser', { postId: id, contentType: kind });
+            else d = await adminFetch('/api/admin/removePost', { postId: id, contentType: kind });
+            if (d && !d.error) { loadContent(); loadOverview(); } else showAlert((d && d.error) || 'Failed');
+        });
+
+        // ---- Channels ----
+        const chDebounce = dbn(() => loadChannels());
+        async function loadChannels() {
+            const list = $('chList'); list.innerHTML = '<p class="ad-empty">Loading…</p>';
+            const d = await adminFetch('/api/admin/channels', { q: $('chQ').value });
+            if (!d || d.error) { list.innerHTML = `<p class="ad-empty text-red-500">${esc((d && d.error) || 'Error')}</p>`; return; }
+            $('chSum').innerText = `${d.total} channel(s)` + (d.banned.length ? ` · ${d.banned.length} banned` : '');
+            const html = d.channels.map(c => `<div class="ad-item static"><span class="ad-av ph">${initial(c.name)}</span><span class="ad-it"><b>${esc(c.name || c.id)}${c.verified ? ' <i class="fas fa-circle-check" style="color:#0a84ff;font-size:12px"></i>' : ''}${c.banned ? ' <em class="ad-pill bad">banned</em>' : ''}</b><small>${c.username ? '@' + esc(c.username) + ' · ' : ''}owner ${esc(c.owner)}</small></span><span class="ad-btns2"><button onclick="chBadge('${esc(c.id)}',${!c.verified})" title="Badge"><i class="fas fa-circle-check"></i></button>${c.banned ? `<button onclick="chUnban('${esc(c.id)}')" title="Unban"><i class="fas fa-rotate-left"></i></button>` : `<button class="red" onclick="chBan('${esc(c.id)}')" title="Ban"><i class="fas fa-ban"></i></button>`}</span></div>`).join('');
+            const ban = d.banned.map(id => `<div class="ad-item static"><span class="ad-av ph">#</span><span class="ad-it"><b>${esc(id)}</b><small>banned channel</small></span><span class="ad-btns2"><button onclick="chUnban('${esc(id)}')" title="Unban"><i class="fas fa-rotate-left"></i></button></span></div>`).join('');
+            list.innerHTML = (html + ban) || '<p class="ad-empty">No channels</p>';
+        }
+        window.chBadge = async (id, on) => { const d = await adminFetch('/api/admin/setBadge', { targetId: id, type: 'channel', action: on ? 'add' : 'remove' }); if (d && d.success) loadChannels(); else showAlert((d && d.error) || 'Failed'); };
+        window.chBan = (id) => showConfirm('Ban this channel and delete its posts?', async (ok) => { if (!ok) return; const d = await adminFetch('/api/admin/banChannel', { channelId: id }); if (d && d.success) { loadChannels(); loadOverview(); } else showAlert((d && d.error) || 'Failed'); });
+        window.chUnban = async (id) => { const d = await adminFetch('/api/admin/unbanChannel', { id }); if (d && d.success) { loadChannels(); loadOverview(); } else showAlert((d && d.error) || 'Failed'); };
+
+        // ---- Money ledger ----
+        let lgKind = 'deposits', lgData = null;
+        segBind('lgKind', (v) => { lgKind = v; drawLedger(); });
+        async function loadLedger() { lgData = await adminFetch('/api/admin/ledger'); drawLedger(); }
+        function drawLedger() {
+            const el = $('lgList'); if (!el) return;
+            if (!lgData || lgData.error) { el.innerHTML = '<span class="text-gray-400">Could not load</span>'; return; }
+            const rows = lgData[lgKind] || [];
+            const col = { paid: '#30d158', pending: '#ff9f0a', rejected: '#ff453a', expired: '#8e8e93' };
+            el.innerHTML = rows.map(r => lgKind === 'txns'
+                ? `<div class="ad-row"><span>${esc(r.user_id)} · ${esc(r.kind)}</span><b style="color:${r.amount < 0 ? '#ff453a' : '#30d158'}">${r.amount > 0 ? '+' : ''}${fmt(r.amount)} <small>${ago(r.created_at)}</small></b></div>`
+                : `<div class="ad-row"><span>${esc(r.user_id)} · ${fmt(r.stars)} ⭐${r.amount ? ' · ' + esc(r.amount) + ' ' + esc(r.currency || '') : ''}</span><b style="color:${col[r.status] || 'inherit'}">${esc(r.status)} <small>${ago(r.created_at)}</small></b></div>`).join('') || '<span class="text-gray-400">Nothing yet</span>';
         }
 
         async function loadAdminReports() {
