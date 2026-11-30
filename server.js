@@ -3287,12 +3287,14 @@ app.post('/api/getStories', async (req, res) => {
 });
 
 app.post('/api/createStory', uploadGate, async (req, res) => {
-    const { initData, image, video } = req.body;
-    const caption = String(req.body.caption || '').slice(0, 200);
+    const { initData, image } = req.body;
+    const isText = typeof req.body.text === 'string' && req.body.text.trim().length > 0;
+    const caption = isText ? String(req.body.text).trim().slice(0, 280) : String(req.body.caption || '').slice(0, 200);
+    const video = null;   // stories are photo or text only
     const tgUser = validateTGData(initData);
     if (!tgUser) return res.status(403).json({ error: "Unauthorized" });
     const isVideo = typeof video === 'string' && video.length > 0;
-    if (!isVideo && (!image || typeof image !== 'string' || image.length > 8 * 1024 * 1024)) return res.status(400).json({ error: "Image missing or too large" });
+    if (!isText && !isVideo && (!image || typeof image !== 'string' || image.length > 8 * 1024 * 1024)) return res.status(400).json({ error: "Image missing or too large" });
     if (isVideo && video.length > 17 * 1024 * 1024) return res.status(400).json({ error: "Story video is too large (max ~12 MB / 30 s)" });
     try {
         const user = await getOrCreateUser(tgUser);
@@ -3305,7 +3307,9 @@ app.post('/api/createStory', uploadGate, async (req, res) => {
         if ((count || 0) >= maxStories) return res.status(429).json({ error: `Your level allows ${maxStories} active stories. Delete one or level up for more!` });
 
         const row = { author_id: me, author_name: user.name, image_url: '', caption, created_at: new Date().toISOString() };
-        if (isVideo) {
+        if (isText) {
+            row.image_url = `bg:${Math.max(0, Math.min(7, parseInt(req.body.bg) || 0))}`; row.media_type = 'text';
+        } else if (isVideo) {
             const STORAGE = await getStorageChannel();
             if (!STORAGE) return res.status(500).json({ error: "Storage channel is not set. Admin: Admin panel → Storage Channel." });
             const buf = Buffer.from(video.includes(',') ? video.split(',')[1] : video, 'base64');
@@ -3320,7 +3324,7 @@ app.post('/api/createStory', uploadGate, async (req, res) => {
         }
         const { error } = await supabase.from('stories').insert([row]);
         if (error) {
-            if (isVideo && /video_url|media_type/.test(error.message || '')) return res.status(500).json({ error: "Video stories need a database update: run sql/14_story_video.sql in Supabase." });
+            if ((isVideo || isText) && /video_url|media_type/.test(error.message || '')) return res.status(500).json({ error: "Video stories need a database update: run sql/14_story_video.sql in Supabase." });
             throw error;
         }
         storyCache.exp = 0;

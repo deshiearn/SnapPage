@@ -309,7 +309,7 @@
     </div>
 
     <!-- STORIES: hidden file picker, compose screen, full-screen viewer -->
-    <input type="file" id="storyFileInput" accept="image/*,video/*" class="hidden">
+    <input type="file" id="storyFileInput" accept="image/*" class="hidden">
 
     <div id="storyCompose" class="hidden fixed inset-0 z-[130] flex flex-col stc-root">
         <div class="stc-bar">
@@ -317,13 +317,14 @@
             <span class="stc-title">New Story</span>
             <button id="storyShareBtn" onclick="shareStory()" class="stc-share">Share</button>
         </div>
-        <div class="stc-stage"><img id="storyPreview" class="stc-media"><video id="storyPreviewVid" class="hidden stc-media" muted loop playsinline controls></video></div>
+        <div class="stc-stage"><img id="storyPreview" class="stc-media">
+            <div id="storyTextStage" class="hidden stc-text"><textarea id="storyText" maxlength="280" placeholder="Type something…" rows="4"></textarea><div id="storyBgs" class="stc-bgs"></div></div></div>
         <div class="stc-foot"><input id="storyCaption" maxlength="200" placeholder="Add a caption…" class="stc-input"><p class="stc-hint">Visible for 24 hours</p></div>
     </div>
 
     <div id="storyViewer" class="hidden fixed inset-0 z-[140] select-none sv-root">
         <div id="svStage" class="sv-stage">
-            <img id="storyImg" class="sv-media"><video id="storyVid" class="hidden sv-media" playsinline preload="auto"></video>
+            <img id="storyImg" class="sv-media"><video id="storyVid" class="hidden sv-media" playsinline preload="auto"></video><div id="svText" class="hidden sv-text"><p></p></div>
             <div id="storyZone" class="absolute inset-0"></div>
             <div class="sv-top">
                 <div id="storyBars" class="sv-bars"></div>

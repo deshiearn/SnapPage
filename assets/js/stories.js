@@ -47,16 +47,41 @@ function renderStoriesBar() {
 }
 
 // ---------- Creating a story ----------
-window.pickStoryImage = () => document.getElementById('storyFileInput').click();
+// Story backgrounds for text stories (index is stored as "bg:<n>")
+const STORY_BGS = ['linear-gradient(160deg,#0a84ff,#5e5ce6)', 'linear-gradient(160deg,#ff9f0a,#ff375f)', 'linear-gradient(160deg,#30d158,#0a84ff)', 'linear-gradient(160deg,#bf5af2,#ff375f)', 'linear-gradient(160deg,#64d2ff,#5e5ce6)', 'linear-gradient(160deg,#ffd60a,#ff9f0a)', 'linear-gradient(160deg,#2c2c2e,#000)', 'linear-gradient(160deg,#ff453a,#8e1b1b)'];
+const storyBgOf = (url) => STORY_BGS[parseInt(String(url || '').replace('bg:', '')) || 0] || STORY_BGS[0];
+let storyMode = 'image', storyBg = 0;
+window.pickStoryImage = () => {
+    if (tg.showPopup) {
+        tg.showPopup({ title: 'New Story', message: 'Share a photo or write a text story.', buttons: [{ id: 'photo', type: 'default', text: 'Photo' }, { id: 'text', type: 'default', text: 'Text' }, { type: 'cancel' }] }, (id) => {
+            if (id === 'photo') document.getElementById('storyFileInput').click(); else if (id === 'text') openTextStory();
+        });
+    } else document.getElementById('storyFileInput').click();
+};
+function setStoryMode(m) {
+    storyMode = m;
+    document.getElementById('storyPreview').classList.toggle('hidden', m !== 'image');
+    document.getElementById('storyTextStage').classList.toggle('hidden', m !== 'text');
+    document.getElementById('storyCaption').classList.toggle('hidden', m === 'text');
+}
+function paintStoryBgs() {
+    const st = document.getElementById('storyTextStage');
+    st.style.background = STORY_BGS[storyBg];
+    document.getElementById('storyBgs').innerHTML = STORY_BGS.map((b, i) => `<button class="${i === storyBg ? 'on' : ''}" style="background:${b}" onclick="setStoryBg(${i})"></button>`).join('');
+}
+window.setStoryBg = (i) => { storyBg = i; paintStoryBgs(); try { tg.HapticFeedback.selectionChanged(); } catch (e) {} };
+window.openTextStory = () => {
+    storyDraft = null; storyVideo = null; storyBg = Math.floor(Math.random() * STORY_BGS.length);
+    setStoryMode('text'); document.getElementById('storyText').value = ''; paintStoryBgs();
+    openModal('storyCompose'); setTimeout(() => document.getElementById('storyText').focus(), 350);
+};
 
 document.getElementById('storyFileInput').addEventListener('change', (e) => {
     const file = e.target.files && e.target.files[0];
     e.target.value = '';
     if (!file) return;
-    if (file.type.startsWith('video/')) return prepStoryVideo(file);
-    storyVideo = null;
-    document.getElementById('storyPreviewVid').classList.add('hidden');
-    document.getElementById('storyPreview').classList.remove('hidden');
+    if (!file.type.startsWith('image/')) return tg.showAlert('Stories can be a photo or text.');
+    storyVideo = null; setStoryMode('image');
     const reader = new FileReader();
     reader.onload = () => {
         const img = new Image();
@@ -77,42 +102,20 @@ document.getElementById('storyFileInput').addEventListener('change', (e) => {
 });
 let storyDraft = null, storyVideo = null;
 
-function prepStoryVideo(file) {
-    if (file.size > 12 * 1024 * 1024) { tg.showAlert('Video is too big. Pick a short clip under 12 MB (about 30 seconds).'); return; }
-    const url = URL.createObjectURL(file);
-    const probe = document.createElement('video');
-    probe.preload = 'metadata';
-    probe.onloadedmetadata = () => {
-        if (probe.duration > 31) { URL.revokeObjectURL(url); tg.showAlert('Story videos can be up to 30 seconds.'); return; }
-        const r = new FileReader();
-        r.onload = () => {
-            storyVideo = r.result; storyDraft = null;
-            const pv = document.getElementById('storyPreviewVid');
-            pv.src = url; pv.classList.remove('hidden');
-            document.getElementById('storyPreview').classList.add('hidden');
-            document.getElementById('storyCaption').value = '';
-            openModal('storyCompose'); try { pv.play(); } catch (e) {}
-        };
-        r.readAsDataURL(file);
-    };
-    probe.onerror = () => tg.showAlert('Could not read this video. Try an MP4 file.');
-    probe.src = url;
-}
-
 window.MB_SCREENS.storyCompose = () => MB.show('storyCompose', { text: 'Share Story', onClick: () => shareStory(), inPage: document.getElementById('storyShareBtn') });
 
 window.shareStory = async () => {
-    if (!storyDraft && !storyVideo) return;
+    const textVal = (document.getElementById('storyText').value || '').trim();
+    if (storyMode === 'text' ? !textVal : !storyDraft) return;
     const btn = document.getElementById('storyShareBtn');
     btn.disabled = true; btn.innerText = 'Sharing...';
     if (window.MB) MB.update('storyCompose', { busy: true });
     try {
         const res = await fetch('/api/createStory', { method: 'POST', headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({ initData: tgAuth(), image: storyDraft, video: storyVideo, caption: document.getElementById('storyCaption').value.trim() }) });
+            body: JSON.stringify(storyMode === 'text' ? { initData: tgAuth(), text: textVal, bg: storyBg } : { initData: tgAuth(), image: storyDraft, caption: document.getElementById('storyCaption').value.trim() }) });
         const data = await res.json();
         if (data && data.success) {
             storyDraft = null; storyVideo = null;
-            try { document.getElementById('storyPreviewVid').pause(); } catch (e) {}
             closeModal('storyCompose');
             await loadStories();
             try { tg.HapticFeedback.notificationOccurred('success'); } catch (e) {}
@@ -157,13 +160,16 @@ function showStory() {
     if (g.isMe) svLoadCounts(st);
     const vid = document.getElementById('storyVid'), img = document.getElementById('storyImg');
     const isVid = st.media_type === 'video' && st.video_url;
-    vid.classList.toggle('hidden', !isVid); img.classList.toggle('hidden', !!isVid);
-    if (isVid) { img.removeAttribute('src'); } else { vid.pause(); vid.removeAttribute('src'); img.src = st.image_url; }
+    const isText = st.media_type === 'text';
+    const tx = document.getElementById('svText');
+    vid.classList.toggle('hidden', !isVid); img.classList.toggle('hidden', !!isVid || isText); tx.classList.toggle('hidden', !isText);
+    if (isText) { tx.style.background = storyBgOf(st.image_url); const p = tx.firstElementChild; p.textContent = st.caption || ''; p.style.fontSize = (st.caption || '').length > 120 ? '22px' : (st.caption || '').length > 50 ? '28px' : '36px'; vid.pause(); vid.removeAttribute('src'); img.removeAttribute('src'); }
+    else if (isVid) { img.removeAttribute('src'); } else { vid.pause(); vid.removeAttribute('src'); img.src = st.image_url; }
     document.getElementById('storyAvatar').src = g.author_photo;
     document.getElementById('storyName').innerText = g.author_name || 'User';
     document.getElementById('storyTime').innerText = timeAgo(st.created_at);
     const cap = document.getElementById('storyCaptionView');
-    cap.innerText = st.caption || ''; cap.classList.toggle('hidden', !st.caption);
+    cap.innerText = isText ? '' : (st.caption || ''); cap.classList.toggle('hidden', isText || !st.caption);
     document.getElementById('storyDeleteBtn').classList.toggle('hidden', !g.isMe);
     document.getElementById('storyBars').innerHTML = g.stories.map((_, i) =>
         `<div class="story-seg"><div class="story-fill ${i < sv.i ? 'done' : ''}"></div></div>`).join('');
