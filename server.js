@@ -157,6 +157,7 @@ async function requireAdminUser(req, res, next) {
 
 // ================= Stars wallet / paid content (see stars.js) =================
 const starsSchemaErr = (e) => /price|preview_url|paid_assets|star_|stars_|unlocks|schema cache|does not exist/i.test(String((e && e.message) || e)) ? 'Stars are not set up yet. Admin: run sql/16_stars_paid.sql in Supabase → SQL Editor.' : null;
+require('./admin2').register({ app, supabase, requireAdminUser, requireAdminPassword, fetchUsersWithChannels });
 const stars = require('./stars').register({ app, supabase, validateTGData, isRealTgId, requireAdminUser, requireAdminPassword, bot, getUserMetaBatch });
 
 // ================= Telegram-native image hosting (replaces ImgBB) =================

@@ -215,3 +215,12 @@ Custom-emoji reactions come from the Telegram packs `DurovSkins` and `GoldUtyaEm
 
 ### Stories: photo or text only
 Video stories were removed. A story is either a photo (with caption) or a text story on a gradient background (stored as `media_type='text'`, `image_url='bg:<0-7>'`, `caption=text`, max 280 chars). No SQL migration needed.
+
+### Admin control center
+`/admin` now covers everything about SnapPagesBot in one place (all endpoints in `admin2.js`, protected by admin user + password):
+- **Dashboard** – total users, active today / 7 days / 30 days (from `users.last_active_date`, SQL 07), new users, posts, reels, stories, comments, channels, verified, banned, reports, Stars economy (deposits, wallets, pending payouts), activity chart, server RAM/uptime.
+- **Users** – search by name / @username / ID, sort (newest, active, Stars, verified), detail sheet with counts, wallet, referrals, channels; actions: give/remove badge, ± Stars, delete data, ban / unban.
+- **Content** – latest posts, reels and stories with remove or remove + ban.
+- **Channels** – every registered channel with owner, badge toggle, ban / unban.
+- **Stars** – settings, payouts, plus a recent deposits / payouts / wallet ledger.
+- Reports, Broadcast, Ads, System and Settings are unchanged. No SQL migration is needed.
