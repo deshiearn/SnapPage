@@ -160,7 +160,7 @@ function showStory() {
     if (g.isMe) svLoadCounts(st);
     const vid = document.getElementById('storyVid'), img = document.getElementById('storyImg');
     const isVid = st.media_type === 'video' && st.video_url;
-    const isText = st.media_type === 'text';
+    const isText = st.media_type === 'text' || String(st.image_url || '').startsWith('bg:');
     const tx = document.getElementById('svText');
     vid.classList.toggle('hidden', !isVid); img.classList.toggle('hidden', !!isVid || isText); tx.classList.toggle('hidden', !isText);
     if (isText) { tx.style.background = storyBgOf(st.image_url); const p = tx.firstElementChild; p.textContent = st.caption || ''; p.style.fontSize = (st.caption || '').length > 120 ? '22px' : (st.caption || '').length > 50 ? '28px' : '36px'; vid.pause(); vid.removeAttribute('src'); img.removeAttribute('src'); }
