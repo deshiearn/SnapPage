@@ -896,3 +896,15 @@ img.ce.fdpill{width:1.3em;height:1.3em;vertical-align:-.3em}
 .sv-text.hidden{display:none}
 .sv-text p{color:#fff;font-weight:700;text-align:center;line-height:1.28;white-space:pre-wrap;word-break:break-word;text-shadow:0 2px 14px rgba(0,0,0,.18);animation:svTxt .5s cubic-bezier(.2,1.2,.4,1)}
 @keyframes svTxt{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+
+/* ===== Story viewer: Telegram iOS look ===== */
+.sv-top{padding:calc(var(--top-inset,env(safe-area-inset-top,0px)) + 10px) 10px 28px;background:linear-gradient(rgba(0,0,0,.5),transparent)}
+.sv-bars{gap:3px;margin-bottom:12px}.story-seg{height:2.5px;background:rgba(255,255,255,.3)}
+.sv-ava{width:34px;height:34px;box-shadow:0 0 0 1.5px rgba(255,255,255,.35)}
+.sv-who b{font-size:15px;font-weight:600;letter-spacing:-.2px;text-shadow:0 1px 6px rgba(0,0,0,.35)}.sv-who span{font-size:12.5px;opacity:.75}
+.sv-ic{width:32px;height:32px;background:rgba(0,0,0,.28);font-size:13px}
+.sv-bottom{padding:0 10px calc(var(--bottom-inset,env(safe-area-inset-bottom,0px)) + 12px);background:linear-gradient(transparent,rgba(0,0,0,.45))}
+.sv-pill{height:42px;background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.18);font-size:15px}.sv-heart{width:42px;height:42px;background:rgba(255,255,255,.16)}
+.sv-cap{bottom:calc(var(--bottom-inset,env(safe-area-inset-bottom,0px)) + 76px);background:rgba(0,0,0,.4);font-size:15.5px}
+.sv-text{padding:calc(var(--top-inset,0px) + 90px) 26px 130px}
+.sv-text p{letter-spacing:-.3px}

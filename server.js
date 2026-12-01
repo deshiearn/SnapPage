@@ -3256,7 +3256,7 @@ app.post('/api/getStories', async (req, res) => {
         const groups = new Map();
         rows.forEach(r => {
             const g = groups.get(r.author_id) || { author_id: r.author_id, author_name: r.author_name, stories: [], latest: 0 };
-            g.stories.push({ id: r.id, image_url: r.image_url, video_url: r.video_url || null, media_type: r.media_type || 'image', caption: r.caption, created_at: r.created_at });
+            g.stories.push({ id: r.id, image_url: r.image_url, video_url: r.video_url || null, media_type: String(r.image_url || '').startsWith('bg:') ? 'text' : 'image', caption: r.caption, created_at: r.created_at });
             g.latest = Math.max(g.latest, new Date(r.created_at).getTime());
             groups.set(r.author_id, g);
         });
@@ -3309,7 +3309,7 @@ app.post('/api/createStory', uploadGate, async (req, res) => {
 
         const row = { author_id: me, author_name: user.name, image_url: '', caption, created_at: new Date().toISOString() };
         if (isText) {
-            row.image_url = `bg:${Math.max(0, Math.min(7, parseInt(req.body.bg) || 0))}`; row.media_type = 'text';
+            row.image_url = `bg:${Math.max(0, Math.min(7, parseInt(req.body.bg) || 0))}`;   // detected by the bg: prefix, no extra column needed
         } else if (isVideo) {
             const STORAGE = await getStorageChannel();
             if (!STORAGE) return res.status(500).json({ error: "Storage channel is not set. Admin: Admin panel → Storage Channel." });
