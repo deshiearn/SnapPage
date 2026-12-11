@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="/assets/css/tailwind.css?v=__V__">
 
     <!-- Start fetching the icon font and the loading sticker immediately -->
-    <link rel="preload" href="/assets/fonts/fa-solid.woff?h=01596598" as="font" type="font/woff" crossorigin>
+    <link rel="preload" href="/assets/fonts/fa-solid.woff?h=7af761c3" as="font" type="font/woff" crossorigin>
     <link rel="preload" as="image" href="https://imghippo.nexpoint.click/7442919516/BQACAgUAAyEFAATk6e-_AAIR9GrIhAYAASHWyGztF1MrtZ-UuAroygAC9SIAAnE4QVYGw_dDFa2kqj0E.webp">
 </head>
 <body class="bg-gray-100 text-gray-900 pb-20 font-sans transition-colors">
@@ -129,6 +129,7 @@
             <div class="tgme-group">
                 <button onclick="openModal('channelModal')" class="tgme-row"><span class="tg-ic" style="background:#8b5cf6"><i class="fas fa-robot"></i></span><span class="tgme-label" data-i18n="channels">My Channels</span><i class="fas fa-chevron-right tgme-chev"></i></button>
                 <button onclick="if(window.openWallet)openWallet();else tg.showAlert('Stars did not load. Fully close and reopen the app.')" class="tgme-row"><span class="tg-ic" style="background:linear-gradient(135deg,#ffcf3f,#ff9f0a)"><svg class="sx-star" style="color:#fff"><use href="#sxStar"/></svg></span><span class="tgme-label">My Stars</span><span class="tgi-val" id="meStarsVal">&nbsp;</span><i class="fas fa-chevron-right tgme-chev"></i></button>
+                <button onclick="openMonet()" class="tgme-row"><span class="tg-ic" style="background:linear-gradient(135deg,#34c759,#0a84ff)"><i class="fas fa-sack-dollar"></i></span><span class="tgme-label">Monetization &amp; Earn</span><span class="tgi-val" id="meMonetVal">&nbsp;</span><i class="fas fa-chevron-right tgme-chev"></i></button>
                 <button onclick="openPerks()" class="tgme-row"><span class="tg-ic" style="background:#f59e0b"><i class="fas fa-gem"></i></span><span class="tgme-label">Level Perks</span><i class="fas fa-chevron-right tgme-chev"></i></button>
                 <button onclick="openReferSheet()" class="tgme-row"><span class="tg-ic" style="background:#22c55e"><i class="fas fa-gift"></i></span><span class="tgme-label" data-i18n="invite">Invite & Level Up</span><i class="fas fa-chevron-right tgme-chev"></i></button>
                 <button id="adminPanelBtn" onclick="goToAdminPanel()" class="tgme-row hidden"><span class="tg-ic" style="background:#ef4444"><i class="fas fa-user-shield"></i></span><span class="tgme-label">Admin Panel</span><i class="fas fa-chevron-right tgme-chev"></i></button>
@@ -425,6 +426,13 @@
         <linearGradient id="sxFill" x1="0.15" y1="0" x2="0.85" y2="1"><stop offset="0" stop-color="#FFE259"/><stop offset=".5" stop-color="#FFB524"/><stop offset="1" stop-color="#FF8A00"/></linearGradient><linearGradient id="sxEdge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFC93A"/><stop offset="1" stop-color="#F07A00"/></linearGradient><radialGradient id="sxGloss" cx=".3" cy=".2" r=".6"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><symbol id="sxStar" viewBox="0 0 24 24"><polygon points="12.00,3.40 14.53,9.12 20.75,9.76 16.09,13.93 17.41,20.04 12.00,16.90 6.59,20.04 7.91,13.93 3.25,9.76 9.47,9.12" fill="url(#sxEdge)" stroke="url(#sxEdge)" stroke-width="2.2" stroke-linejoin="round"/><polygon points="12.00,3.40 14.53,9.12 20.75,9.76 16.09,13.93 17.41,20.04 12.00,16.90 6.59,20.04 7.91,13.93 3.25,9.76 9.47,9.12" fill="url(#sxFill)" stroke="url(#sxFill)" stroke-width="1.2" stroke-linejoin="round"/><polygon points="12,12.6 9.47,9.12 12.00,3.40 14.53,9.12" fill="#fff" opacity=".3"/><polygon points="12,12.6 14.53,9.12 20.75,9.76 16.09,13.93" fill="#fff" opacity=".2"/><polygon points="12,12.6 16.09,13.93 17.41,20.04 12.00,16.90" fill="#e06a00" opacity=".14"/><polygon points="12,12.6 12.00,16.90 6.59,20.04 7.91,13.93" fill="#e06a00" opacity=".2"/><polygon points="12,12.6 7.91,13.93 3.25,9.76 9.47,9.12" fill="#fff" opacity=".12"/><ellipse cx="9.4" cy="8.2" rx="3.4" ry="2" transform="rotate(-28 9.4 8.2)" fill="url(#sxGloss)"/></symbol>
     </defs></svg>
 
+    <div id="monetBg" class="hidden fixed inset-0 blur-bg z-[90] flex items-end justify-center">
+        <div id="monetSheet" class="bottom-sheet tgi-sheet sx-sheet flex flex-col shadow-2xl" style="height:92vh">
+            <div class="sx-nav"><button class="sx-back" onclick="closeSheet('monetBg','monetSheet')"><i class="fas fa-chevron-left"></i> Back</button><h3>Monetization</h3><span style="width:60px"></span></div>
+            <div class="tgi-scroll" id="monetBody"></div>
+        </div>
+    </div>
+
     <div id="walletBg" class="hidden fixed inset-0 blur-bg z-[90] flex items-end justify-center">
         <div id="walletSheet" class="bottom-sheet tgi-sheet sx-sheet flex flex-col shadow-2xl" style="height:92vh">
             <div class="sx-nav"><button class="sx-back" onclick="closeSheet('walletBg','walletSheet')"><i class="fas fa-chevron-left"></i> Back</button><h3>Telegram Stars</h3><span style="width:60px"></span></div>
@@ -597,6 +605,7 @@
     <script src="/assets/js/reactions.js?v=__V__" defer></script>
     <script src="/assets/js/views.js?v=__V__" defer></script>
     <script src="/assets/js/stories.js?v=__V__" defer></script>
+    <script src="/assets/js/monet.js?v=__V__" defer></script>
     <script src="/assets/js/notifs.js?v=__V__" defer></script>
     <script src="/assets/js/boot.js?v=__V__" defer></script>
 </body>
