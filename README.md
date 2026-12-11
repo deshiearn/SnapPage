@@ -224,3 +224,10 @@ Video stories were removed. A story is either a photo (with caption) or a text s
 - **Channels** – every registered channel with owner, badge toggle, ban / unban.
 - **Stars** – settings, payouts, plus a recent deposits / payouts / wallet ledger.
 - Reports, Broadcast, Ads, System and Settings are unchanged. No SQL migration is needed.
+
+### Monetization & Earn (run `sql/20_monetization.sql`)
+- **Who can earn**: a user who completed all Levels (Level 3), has 100+ followers, 10+ posts/reels and at least 1 connected channel. A **channel** can be monetized separately with 100+ Telegram subscribers and 10+ posts in the app; its earnings go to the owner's balance.
+- **Where**: Me → *Monetization & Earn* (requirements with progress → *Start earning*; then balance in Stars + USDT/TON/GRAM equivalents, today / 7 days / total earnings, views / likes / comments / shares, per-channel status, rates).
+- **How rewards work**: once an hour Postgres (`monet_accrue`) pays only the *new* views, likes, comments (from other people) and shares since the last run (defaults: 2⭐ per 1000 views, 0.05⭐ per like, 0.2⭐ per comment, 0.3⭐ per share, 1000⭐ daily cap). Content that existed before joining is not paid. Stars land in the normal wallet and can be withdrawn with the existing xRocket payout.
+- **Admin** → Stars tab → *Monetization & Earn*: on/off switch, requirements, rates, daily cap, Stars-per-TON/GRAM display rates, list of monetized accounts with Revoke/Enable.
+- Light on resources: all maths runs in the database, status counts are cached, no extra background memory.

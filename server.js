@@ -158,6 +158,7 @@ async function requireAdminUser(req, res, next) {
 // ================= Stars wallet / paid content (see stars.js) =================
 const starsSchemaErr = (e) => /price|preview_url|paid_assets|star_|stars_|unlocks|schema cache|does not exist/i.test(String((e && e.message) || e)) ? 'Stars are not set up yet. Admin: run sql/16_stars_paid.sql in Supabase → SQL Editor.' : null;
 require('./admin2').register({ app, supabase, requireAdminUser, requireAdminPassword, fetchUsersWithChannels });
+require('./monetize').register({ app, supabase, validateTGData, isRealTgId, requireAdminUser, requireAdminPassword, bot, getLevelData });
 const stars = require('./stars').register({ app, supabase, validateTGData, isRealTgId, requireAdminUser, requireAdminPassword, bot, getUserMetaBatch });
 
 // ================= Telegram-native image hosting (replaces ImgBB) =================
@@ -433,6 +434,7 @@ app.post('/api/trackShare', async (req, res) => {
     res.json({ success: true });
     try {
         const { data: row } = await supabase.from(kind === 'video' ? 'videos' : 'posts').select('author_id, type').eq('id', id).maybeSingle();
+        if (row && String(row.author_id) !== String(tgUser.id)) supabase.rpc('monet_share', { p_user: String(tgUser.id), p_type: kind, p_id: id }).then(() => {}, () => {});
         if (row) notifyInApp(row.author_id, row.type, { type: 'share', actor: { id: tgUser.id, name: tgUser.first_name }, targetType: kind, targetId: id, message: `shared your ${kind}` });
     } catch (e) { /* ignore */ }
 });

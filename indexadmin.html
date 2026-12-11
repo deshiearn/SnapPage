@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="/assets/css/icons.css?v=__V__">
     <link rel="stylesheet" href="/assets/css/tailwind.css?v=__V__">
     <link rel="stylesheet" href="/assets/css/admin.css?v=__V__">
-    <link rel="preload" href="/assets/fonts/fa-solid.woff?h=01596598" as="font" type="font/woff" crossorigin>
+    <link rel="preload" href="/assets/fonts/fa-solid.woff?h=7af761c3" as="font" type="font/woff" crossorigin>
 
 </head>
 <body class="bg-gray-100 text-gray-900 font-sans">
@@ -229,6 +229,13 @@
                     <button onclick="saveStars()" class="w-full bg-blue-600 text-white py-2 rounded-lg text-sm font-bold">Save switches</button>
                 </div>
                 <div class="bg-white p-4 rounded-2xl border"><h4 class="font-bold text-sm mb-2"><i class="fas fa-money-bill-transfer text-green-600"></i> Payout requests</h4><div id="stPayouts" class="text-xs space-y-2"></div></div>
+                <div class="bg-white p-4 rounded-2xl border">
+                    <div class="flex items-center justify-between mb-2"><h4 class="font-bold text-sm"><i class="fas fa-sack-dollar text-green-500"></i> Monetization &amp; Earn</h4><label class="text-xs flex items-center gap-1"><input type="checkbox" id="mzOn" onchange="saveMonet()"> On</label></div>
+                    <div class="grid grid-cols-2 gap-2 text-xs" id="mzFields"></div>
+                    <button onclick="saveMonet(true)" class="mt-3 w-full bg-green-600 text-white rounded-lg py-2 text-sm font-bold">Save monetization settings</button>
+                    <p class="text-[11px] text-gray-400 mt-2">Rewards are in Stars, paid hourly. 100 Stars = 1 USDT by default (payout rate). TON/GRAM values on the user page come from the "Stars per 1 TON/GRAM" fields (0 = hidden).</p>
+                    <h5 class="font-bold text-xs mt-3 mb-1">Monetized accounts</h5><div id="mzAccs" class="text-xs"></div>
+                </div>
                 <div class="bg-white p-4 rounded-2xl border"><h4 class="font-bold text-sm mb-2"><i class="fas fa-receipt text-blue-500"></i> Recent money activity</h4><div class="ad-seg" id="lgKind"><button data-v="deposits" class="on">Deposits</button><button data-v="payouts">Payouts</button><button data-v="txns">Wallet</button></div><div id="lgList" class="text-xs mt-2"></div></div>
                 <div class="bg-white p-4 rounded-2xl border space-y-2">
                     <h4 class="font-bold text-sm"><i class="fas fa-gift text-pink-500"></i> Give / take Stars</h4>
@@ -449,7 +456,7 @@
             if (tab === 'settings') loadAdminSettings();
             if (tab === 'ads') loadAds();
             if (tab === 'system') loadSystem();
-            if (tab === 'stars') { loadStars(); loadLedger(); }
+            if (tab === 'stars') { loadStars(); loadLedger(); loadMonet(); }
             if (tab === 'users') loadUsers();
             if (tab === 'content') loadContent();
             if (tab === 'channels') loadChannels();
@@ -705,6 +712,24 @@
         window.chBadge = async (id, on) => { const d = await adminFetch('/api/admin/setBadge', { targetId: id, type: 'channel', action: on ? 'add' : 'remove' }); if (d && d.success) loadChannels(); else showAlert((d && d.error) || 'Failed'); };
         window.chBan = (id) => showConfirm('Ban this channel and delete its posts?', async (ok) => { if (!ok) return; const d = await adminFetch('/api/admin/banChannel', { channelId: id }); if (d && d.success) { loadChannels(); loadOverview(); } else showAlert((d && d.error) || 'Failed'); });
         window.chUnban = async (id) => { const d = await adminFetch('/api/admin/unbanChannel', { id }); if (d && d.success) { loadChannels(); loadOverview(); } else showAlert((d && d.error) || 'Failed'); };
+
+
+        // ---- Monetization settings ----
+        const MZ_FIELDS = [['monet_min_level','Min level'],['monet_min_followers','Min followers'],['monet_min_posts','Min posts+reels'],['monet_min_channels','Min channels'],['monet_ch_min_members','Channel min subscribers'],['monet_ch_min_posts','Channel min posts'],['monet_rate_view','Stars / 1000 views'],['monet_rate_like','Stars / like'],['monet_rate_comment','Stars / comment'],['monet_rate_share','Stars / share'],['monet_daycap','Daily cap (Stars)'],['monet_stars_per_ton','Stars per 1 TON'],['monet_stars_per_gram','Stars per 1 GRAM']];
+        async function loadMonet() {
+            const d = await adminFetch('/api/admin/monet/get');
+            if (!d || d.error) return;
+            $('mzOn').checked = d.settings.monet_on !== 'false';
+            $('mzFields').innerHTML = MZ_FIELDS.map(([k, l]) => `<label class="block"><span class="text-gray-500">${l}</span><input id="mz_${k}" type="number" step="any" min="0" value="${esc(d.settings[k])}" class="w-full bg-gray-50 border rounded-lg p-2 mt-0.5 outline-none"></label>`).join('');
+            $('mzAccs').innerHTML = d.accounts.map(a => `<div class="ad-row"><span>${esc(a.payee)} <em class="ad-pill">${esc(a.kind)}</em> ${a.status === 'revoked' ? '<em class="ad-pill bad">off</em>' : ''}</span><b>${fmt(a.earned)} ⭐ <button class="ad-pill ${a.status === 'revoked' ? '' : 'bad'}" onclick="mzToggle('${esc(a.owner_id)}','${a.status === 'revoked' ? 'active' : 'revoked'}')">${a.status === 'revoked' ? 'Enable' : 'Revoke'}</button></b></div>`).join('') || '<span class="text-gray-400">No monetized accounts yet</span>';
+        }
+        window.saveMonet = async (btn) => {
+            const settings = { monet_on: $('mzOn').checked ? 'true' : 'false' };
+            if (btn) MZ_FIELDS.forEach(([k]) => { settings[k] = $('mz_' + k).value; });
+            const d = await adminFetch('/api/admin/monet/save', { settings });
+            if (d && d.success) { if (btn) showAlert('Saved'); } else showAlert((d && d.error) || 'Failed');
+        };
+        window.mzToggle = async (ownerId, status) => { await adminFetch('/api/admin/monet/status', { ownerId, status }); loadMonet(); };
 
         // ---- Money ledger ----
         let lgKind = 'deposits', lgData = null;
