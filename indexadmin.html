@@ -236,6 +236,16 @@
                     <p class="text-[11px] text-gray-400 mt-2">Rewards are in Stars, paid hourly. 100 Stars = 1 USDT by default (payout rate). TON/GRAM values on the user page come from the "Stars per 1 TON/GRAM" fields (0 = hidden).</p>
                     <h5 class="font-bold text-xs mt-3 mb-1">Monetized accounts</h5><div id="mzAccs" class="text-xs"></div>
                 </div>
+                <div class="bg-white p-4 rounded-2xl border">
+                    <h4 class="font-bold text-sm mb-2"><i class="fas fa-rectangle-ad text-orange-500"></i> Mini Ads</h4>
+                    <div class="grid grid-cols-2 gap-2 text-xs">
+                        <label class="block col-span-2"><span class="text-gray-500">Secret (from Mini Ads panel) <b id="maSecretState"></b></span><input id="maSecret" type="password" autocomplete="off" placeholder="Paste new secret to replace" class="w-full bg-gray-50 border rounded-lg p-2 mt-0.5 outline-none"></label>
+                        <label class="block"><span class="text-gray-500">Stars per ad</span><input id="maReward" type="number" min="0" class="w-full bg-gray-50 border rounded-lg p-2 mt-0.5 outline-none"></label>
+                        <label class="block"><span class="text-gray-500">Max ads / user / day</span><input id="maMax" type="number" min="0" class="w-full bg-gray-50 border rounded-lg p-2 mt-0.5 outline-none"></label>
+                    </div>
+                    <button onclick="saveMads()" class="mt-3 w-full bg-orange-500 text-white rounded-lg py-2 text-sm font-bold">Save Mini Ads</button>
+                    <p class="text-[11px] text-gray-400 mt-2">Reward URL for the Mini Ads panel: <b id="maUrl"></b></p>
+                </div>
                 <div class="bg-white p-4 rounded-2xl border"><h4 class="font-bold text-sm mb-2"><i class="fas fa-receipt text-blue-500"></i> Recent money activity</h4><div class="ad-seg" id="lgKind"><button data-v="deposits" class="on">Deposits</button><button data-v="payouts">Payouts</button><button data-v="txns">Wallet</button></div><div id="lgList" class="text-xs mt-2"></div></div>
                 <div class="bg-white p-4 rounded-2xl border space-y-2">
                     <h4 class="font-bold text-sm"><i class="fas fa-gift text-pink-500"></i> Give / take Stars</h4>
@@ -456,7 +466,7 @@
             if (tab === 'settings') loadAdminSettings();
             if (tab === 'ads') loadAds();
             if (tab === 'system') loadSystem();
-            if (tab === 'stars') { loadStars(); loadLedger(); loadMonet(); }
+            if (tab === 'stars') { loadStars(); loadLedger(); loadMonet(); loadMads(); }
             if (tab === 'users') loadUsers();
             if (tab === 'content') loadContent();
             if (tab === 'channels') loadChannels();
@@ -730,6 +740,16 @@
             if (d && d.success) { if (btn) showAlert('Saved'); } else showAlert((d && d.error) || 'Failed');
         };
         window.mzToggle = async (ownerId, status) => { await adminFetch('/api/admin/monet/status', { ownerId, status }); loadMonet(); };
+
+        async function loadMads() {
+            const d = await adminFetch('/api/admin/mads/get'); if (!d || d.error) return;
+            $('maSecretState').innerText = d.secretSet ? '✓ set' : '✗ not set'; $('maSecretState').style.color = d.secretSet ? '#30d158' : '#ff453a';
+            $('maReward').value = d.reward; $('maMax').value = d.dailyMax; $('maUrl').innerText = location.origin + '/mads-reward?user=[userId]';
+        }
+        window.saveMads = async () => {
+            const d = await adminFetch('/api/admin/mads/save', { secret: $('maSecret').value, reward: $('maReward').value, dailyMax: $('maMax').value });
+            if (d && d.success) { $('maSecret').value = ''; showAlert('Saved'); loadMads(); } else showAlert((d && d.error) || 'Failed');
+        };
 
         // ---- Money ledger ----
         let lgKind = 'deposits', lgData = null;

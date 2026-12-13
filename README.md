@@ -235,5 +235,5 @@ Video stories were removed. A story is either a photo (with caption) or a text s
 ### Mini Ads (miniempire)
 - `index.html` loads `https://app.miniempire.app/mads/sdk.js` right after the Telegram script (never self-hosted). `assets/js/ads.js` creates the single controller `MiniAds.init({ blockId: 'mb-26fd14a513', botId })`; the bot id is injected by the server from `BOT_TOKEN` (number before `:`), the token itself never reaches the browser. Auto ads (interstitials) are driven by the Mini Ads panel.
 - **Wallet → Watch an ad**: rewarded ad; Stars are credited only by the server callback `GET /mads-reward?user=[userId]` (HMAC-SHA256 check with `MADS_SECRET`, ts max 10 min old, once per user+ts, daily cap).
-- Render env: `MADS_SECRET` (from the Mini Ads panel, step 4). Optional app_settings: `mads_reward` (Stars per ad, default 1), `mads_daily_max` (default 10).
+- Settings are in **Admin → Stars → Mini Ads** (secret, Stars per ad, daily max); no Render env needed (`MADS_SECRET` env is only a fallback).
 - Set the Reward URL in Mini Ads to `https://snappage-h0fa.onrender.com/mads-reward?user=[userId]`.
