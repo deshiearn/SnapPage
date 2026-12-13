@@ -8,6 +8,7 @@
 
     <!-- Telegram SDK must run first (core.js reads window.Telegram.WebApp) -->
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://app.miniempire.app/mads/sdk.js"></script>
 
     <!-- Styles: app first, then icons + Tailwind (same order the old inline setup resolved in) -->
     <link rel="stylesheet" href="/assets/css/app.css?v=__V__">
@@ -443,6 +444,7 @@
                     <div class="sx-btnrow"><button class="sx-cta" id="sxTopBtn" onclick="sxTopUp()"><i class="fas fa-circle-plus"></i> Top Up</button><button class="sx-cta" id="sxPayBtn" onclick="sxOpenPayout()"><i class="fas fa-circle-minus"></i> Withdraw</button></div>
                     <p class="sx-earn" id="sxEarned"></p>
                 </div>
+                <button class="tgi-card sx-adbtn" onclick="watchAdReward(this)"><span class="tg-ic" style="background:linear-gradient(135deg,#ff9f0a,#ff375f)"><i class="fas fa-circle-play"></i></span><span><b>Watch an ad</b><small>Get free Stars for watching</small></span><i class="fas fa-chevron-right"></i></button>
                 <div id="sxPayouts"></div>
                 <div id="sxPending"></div>
                 <p class="tgi-head">Stars history</p>
@@ -606,6 +608,8 @@
     <script src="/assets/js/views.js?v=__V__" defer></script>
     <script src="/assets/js/stories.js?v=__V__" defer></script>
     <script src="/assets/js/monet.js?v=__V__" defer></script>
+    <script src="/assets/js/ads.js?v=__V__" defer></script>
+    <meta name="mads-bot" content="__BOT_ID__">
     <script src="/assets/js/notifs.js?v=__V__" defer></script>
     <script src="/assets/js/boot.js?v=__V__" defer></script>
 </body>

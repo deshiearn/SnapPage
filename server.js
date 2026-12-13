@@ -158,6 +158,7 @@ async function requireAdminUser(req, res, next) {
 // ================= Stars wallet / paid content (see stars.js) =================
 const starsSchemaErr = (e) => /price|preview_url|paid_assets|star_|stars_|unlocks|schema cache|does not exist/i.test(String((e && e.message) || e)) ? 'Stars are not set up yet. Admin: run sql/16_stars_paid.sql in Supabase → SQL Editor.' : null;
 require('./admin2').register({ app, supabase, requireAdminUser, requireAdminPassword, fetchUsersWithChannels });
+require('./mads').register({ app, supabase });
 require('./monetize').register({ app, supabase, validateTGData, isRealTgId, requireAdminUser, requireAdminPassword, bot, getLevelData });
 const stars = require('./stars').register({ app, supabase, validateTGData, isRealTgId, requireAdminUser, requireAdminPassword, bot, getUserMetaBatch });
 
@@ -3223,7 +3224,7 @@ const APP_VERSION = `${require('./package.json').version} (${ASSET_VERSION})`;
 let indexHtmlCache = null;
 function getIndexHtml() {
     if (!indexHtmlCache) {
-        indexHtmlCache = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8').replace(/__V__/g, ASSET_VERSION).replace(/__VER__/g, APP_VERSION);
+        indexHtmlCache = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8').replace(/__V__/g, ASSET_VERSION).replace(/__VER__/g, APP_VERSION).replace(/__BOT_ID__/g, String(process.env.BOT_TOKEN || '').split(':')[0]);
     }
     return indexHtmlCache;
 }
