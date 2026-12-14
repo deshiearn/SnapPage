@@ -237,3 +237,6 @@ Video stories were removed. A story is either a photo (with caption) or a text s
 - **Wallet → Watch an ad**: rewarded ad; Stars are credited only by the server callback `GET /mads-reward?user=[userId]` (HMAC-SHA256 check with `MADS_SECRET`, ts max 10 min old, once per user+ts, daily cap).
 - Settings are in **Admin → Stars → Mini Ads** (secret, Stars per ad, daily max); no Render env needed (`MADS_SECRET` env is only a fallback).
 - Set the Reward URL in Mini Ads to `https://snappage-h0fa.onrender.com/mads-reward?user=[userId]`.
+
+### Top Reels strip
+The home feed starts with a **Top Reels** rail (below Stories): the 10 best reels of the last 14 days (views + 8×likes), small 9:16 cards with a video frame, view count, author avatar, top-3 rank badge and a Stars lock for paid reels. Tap = opens that reel in the Reels page, "See all" = Reels tab. `/api/topReels` is cached for 2 minutes for everyone; frames are fetched only for cards that scroll into view. No SQL needed.

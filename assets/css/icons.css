@@ -1,5 +1,5 @@
 /* Slim Font Awesome: only the icons this app uses, self-hosted & subsetted */
-@font-face{font-family:"FA";font-style:normal;font-weight:900;font-display:swap;src:url(../fonts/fa-solid.woff?h=7af761c3) format("woff")}
+@font-face{font-family:"FA";font-style:normal;font-weight:900;font-display:swap;src:url(../fonts/fa-solid.woff?h=15658633) format("woff")}
 @font-face{font-family:"FAR";font-style:normal;font-weight:400;font-display:swap;src:url(../fonts/fa-regular.woff?h=744ac024) format("woff")}
 .fa,.fas,.fa-solid,.far,.fa-regular{display:inline-block;font-style:normal;font-variant:normal;line-height:1;text-rendering:auto;-webkit-font-smoothing:antialiased}
 .fa,.fas,.fa-solid{font-family:"FA";font-weight:900}
@@ -51,6 +51,7 @@
 .fa-face-smile-beam::before{content:"\f5b8"}
 .fa-file-alt::before{content:"\f15c"}
 .fa-film::before{content:"\f008"}
+.fa-fire::before{content:"\f06d"}
 .fa-flag::before{content:"\f024"}
 .fa-forward::before{content:"\f04e"}
 .fa-gear::before{content:"\f013"}
