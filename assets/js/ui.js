@@ -32,6 +32,7 @@ window.switchTab = (tab) => {
     if (tab === 'home') {
         loadPosts(1, true); // Clean re-fetch on Home nav click
         if (typeof loadStories === 'function') loadStories();
+        if (window.loadTopReels) loadTopReels();
     }
 };
 

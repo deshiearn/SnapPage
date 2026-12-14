@@ -16,7 +16,7 @@
     <link rel="stylesheet" href="/assets/css/tailwind.css?v=__V__">
 
     <!-- Start fetching the icon font and the loading sticker immediately -->
-    <link rel="preload" href="/assets/fonts/fa-solid.woff?h=7af761c3" as="font" type="font/woff" crossorigin>
+    <link rel="preload" href="/assets/fonts/fa-solid.woff?h=15658633" as="font" type="font/woff" crossorigin>
     <link rel="preload" as="image" href="https://imghippo.nexpoint.click/7442919516/BQACAgUAAyEFAATk6e-_AAIR9GrIhAYAASHWyGztF1MrtZ-UuAroygAC9SIAAnE4QVYGw_dDFa2kqj0E.webp">
 </head>
 <body class="bg-gray-100 text-gray-900 pb-20 font-sans transition-colors">
@@ -63,6 +63,10 @@
             <button id="homeSearchClearBtn" onclick="clearHomeSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-gray-400"><i class="fas fa-times-circle"></i></button>
         </div>
         <div id="storiesBar" class="flex gap-3 overflow-x-auto no-scrollbar pb-1"></div>
+        <section id="topReels" class="hidden tr-wrap">
+            <div class="tr-head"><span class="tr-title"><i class="fas fa-fire"></i> Top Reels</span><button onclick="switchTab('shorts')" class="tr-all">See all <i class="fas fa-chevron-right"></i></button></div>
+            <div id="trRail" class="tr-rail no-scrollbar"></div>
+        </section>
         <div id="trendingTags" class="hidden flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
         <div id="feedTabs" class="flex gap-2 mb-3">
             <button id="feedTabAll" onclick="setFeedMode('all')" class="feed-chip active" data-i18n="for_you">For You</button>
@@ -609,6 +613,7 @@
     <script src="/assets/js/stories.js?v=__V__" defer></script>
     <script src="/assets/js/monet.js?v=__V__" defer></script>
     <script src="/assets/js/ads.js?v=__V__" defer></script>
+    <script src="/assets/js/topreels.js?v=__V__" defer></script>
     <meta name="mads-bot" content="__BOT_ID__">
     <script src="/assets/js/notifs.js?v=__V__" defer></script>
     <script src="/assets/js/boot.js?v=__V__" defer></script>

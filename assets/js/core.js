@@ -209,6 +209,7 @@ async function initApp() {
     try {
         loadTrendingTags();
         loadStories();
+        if (window.loadTopReels) loadTopReels();
         loadNotifCount();
         await loadPosts(1, true);
         await loadSupportLink();

@@ -3154,7 +3154,7 @@ app.post('/api/admin/testStorage', requireAdminUser, requireAdminPassword, async
 });
 app.post('/api/admin/runCleanup', requireAdminUser, requireAdminPassword, async (req, res) => {
     const before = process.memoryUsage().rss;
-    channelMapCache.exp = 0; adsCache.exp = 0; storyCache.exp = 0; indexHtmlCache = null;
+    channelMapCache.exp = 0; adsCache.exp = 0; storyCache.exp = 0; topReelsCache.exp = 0; indexHtmlCache = null;
     userMetaCache.clear(); userLevelCache.clear(); fileLinkCache.clear();
     await housekeeping();
     if (global.gc) global.gc();
@@ -3249,6 +3249,29 @@ async function getActiveStories() {
     }
     return storyCache.rows;
 }
+
+// Top Reels strip on the home feed: best recent reels, same list for everyone, cached for 2 minutes
+let topReelsCache = { exp: 0, rows: [] };
+app.post('/api/topReels', async (req, res) => {
+    try {
+        if (topReelsCache.exp > Date.now()) return res.json(topReelsCache.rows);
+        const since = new Date(Date.now() - 14 * 86400000).toISOString();
+        const cols = 'id,author_id,author_name,type,likes_count,views,price,created_at';
+        let { data, error } = await supabase.from('videos').select(cols).gte('created_at', since).order('created_at', { ascending: false }).limit(120);
+        if (error) ({ data, error } = await supabase.from('videos').select('id,author_id,author_name,type,likes_count,price,created_at').order('created_at', { ascending: false }).limit(60));
+        if (error) throw error;
+        let rows = data || [];
+        if (rows.length < 4) {   // young app: fall back to all-time best
+            const r = await supabase.from('videos').select(cols).order('created_at', { ascending: false }).limit(60);
+            if (!r.error && r.data) rows = r.data;
+        }
+        const score = (v) => (v.views || 0) + (v.likes_count || 0) * 8;
+        const top = rows.sort((a, b) => score(b) - score(a)).slice(0, 10);
+        const list = (await enrichAuthors(top)).map(v => ({ id: v.id, author_name: v.author_name, author_photo: v.author_photo || v.photo || '', views: v.views || 0, likes: v.likes_count || 0, paid: v.price > 0 }));
+        topReelsCache = { exp: Date.now() + 120000, rows: list };
+        res.json(list);
+    } catch (e) { console.error('topReels:', e.message || e); res.json([]); }
+});
 
 app.post('/api/getStories', async (req, res) => {
     const tgUser = validateTGData(req.body.initData);
