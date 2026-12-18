@@ -2,10 +2,11 @@
 // One controller for the whole app. Auto ads (interstitials) are configured in the Mini Ads panel.
 (function () {
     const meta = document.querySelector('meta[name="mads-bot"]');
-    const botId = meta ? meta.content : '';
+    let botId = meta ? meta.content : '';
     let ad = null;
-    try { if (window.MiniAds && /^\d+$/.test(botId)) ad = window.MiniAds.init({ blockId: 'mb-26fd14a513', botId }); } catch (e) { console.warn('MiniAds init failed', e); }
-    window.snapAds = ad;
+    const start = () => { try { if (!ad && window.MiniAds && /^\d+$/.test(botId)) { ad = window.MiniAds.init({ blockId: 'mb-26fd14a513', botId }); window.snapAds = ad; } } catch (e) { console.warn('MiniAds init failed', e); } };
+    if (/^\d+$/.test(botId)) start();
+    else fetch('/api/botId').then(r => r.json()).then(d => { botId = String(d.id || ''); start(); }).catch(() => {});   // static hosting (Cloudflare Pages): ask the backend
 
     // Interstitial at a natural break; never blocks the app
     window.adBreak = () => { if (ad) ad.show({ type: 'interstitial' }).catch(() => {}); };
