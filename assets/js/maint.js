@@ -14,10 +14,46 @@
         }, 20000);
     }
     const origFetch = window.fetch.bind(window);
-    window.fetch = async function () {
+    const mtFetch = async function () {
         const r = await origFetch.apply(null, arguments);
         if (r.status === 503 && r.headers.get('X-Maintenance')) { r.clone().json().then(j => show(j && j.message)).catch(() => show()); }
         return r;
     };
     window.showMaintenance = show;
+
+    // ---- Server down (Render suspended / asleep / crashed): friendly screen + automatic return ----
+    let fails = 0, firstFail = 0, down = false, pollTimer = null, base = '', tries = 0;
+    const isApi = (u) => /\/api\//.test(u) && !/\/api\/(videoStream|tgImage|tgVideo|customEmoji|channelPhoto|badgeEmoji|founderEmoji)\b/.test(u);
+    function markFail(u) {
+        if (down) return;
+        if (!firstFail || Date.now() - firstFail > 15000) { firstFail = Date.now(); fails = 0; }
+        if (++fails < 2) return;                           // one hiccup is not an outage
+        try { base = new URL(u, location.href).origin; } catch (e) { base = ''; }
+        down = true; tries = 0;
+        const o = document.getElementById('serverDownOverlay'); if (!o) return;
+        o.classList.remove('hidden');
+        const l = document.getElementById('appLoadingScreen'); if (l) l.classList.add('hidden');
+        try { Telegram.WebApp.MainButton.hide(); } catch (e) {}
+        poll(); pollTimer = setInterval(poll, 5000);
+    }
+    async function poll() {
+        const st = document.getElementById('sdStatus');
+        try {
+            const c = new AbortController(); const t = setTimeout(() => c.abort(), 8000);
+            const r = await origFetch(base + '/healthz?_=' + Date.now(), { cache: 'no-store', signal: c.signal }); clearTimeout(t);
+            if (r.ok) { if (st) st.textContent = 'Back online! Opening…'; clearInterval(pollTimer); setTimeout(() => location.reload(), 600); return; }
+        } catch (e) { /* still down */ }
+        tries++;
+        if (st) st.textContent = tries < 6 ? 'Reconnecting…' : 'Still trying… (attempt ' + tries + ')';
+    }
+    window.sdRetry = () => { const st = document.getElementById('sdStatus'); if (st) st.textContent = 'Checking…'; poll(); };
+    window.fetch = async function (input) {
+        const u = typeof input === 'string' ? input : (input && input.url) || '';
+        let r;
+        try { r = await mtFetch.apply(null, arguments); }
+        catch (e) { if (isApi(u) && navigator.onLine !== false) markFail(u); throw e; }
+        if (isApi(u) && [502, 503, 504, 521, 522, 523, 530].includes(r.status) && !r.headers.get('X-Maintenance')) markFail(u);
+        else if (isApi(u) && r.ok) { fails = 0; }
+        return r;
+    };
 })();

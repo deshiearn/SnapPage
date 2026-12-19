@@ -38,6 +38,18 @@
         </div>
     </div>
 
+    <!-- SERVER DOWN OVERLAY: shown when the backend cannot be reached; closes by itself when it is back -->
+    <div id="serverDownOverlay" class="hidden mt-overlay sd-overlay" role="alert">
+        <div class="mt-box">
+            <div class="sd-ic"><i class="fas fa-server"></i><span class="sd-x"><i class="fas fa-xmark"></i></span></div>
+            <h2>Server is down</h2>
+            <p>We can't reach SnapPages right now. Don't worry, your data is safe. The app will reopen by itself as soon as the server is back.</p>
+            <div class="sd-status"><i class="fas fa-circle-notch fa-spin"></i> <span id="sdStatus">Reconnecting…</span></div>
+            <button onclick="sdRetry()">Retry now</button>
+            <a href="https://t.me/+lNYv0-1Y_Lo3NjVl" target="_blank" class="mt-support"><i class="fas fa-headset"></i> Contact Support</a>
+        </div>
+    </div>
+
     <!-- Browser-only banner: shown when the app is opened outside Telegram -->
     <div id="guestBanner" class="hidden guest-banner">
         <span class="text-[12px] font-semibold leading-snug">Use Telegram to access all features</span>

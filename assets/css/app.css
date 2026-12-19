@@ -949,3 +949,11 @@ img.ce.fdpill{width:1.3em;height:1.3em;vertical-align:-.3em}
 .tr-views{font-size:12px;font-weight:700;color:#fff;display:flex;align-items:center;gap:4px;text-shadow:0 1px 4px rgba(0,0,0,.5)}.tr-views i{font-size:9px}
 .tr-name{font-size:11px;color:rgba(255,255,255,.85);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 4px rgba(0,0,0,.5)}
 .tr-lock{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,rgba(255,214,10,.28),transparent 60%),linear-gradient(160deg,#3a2f12,#14110a)}.tr-lock .sx-star{width:34px;height:34px;filter:drop-shadow(0 2px 8px rgba(255,200,0,.5))}
+
+/* ===== Server down screen ===== */
+.sd-overlay{z-index:10000}
+.sd-ic{position:relative;width:96px;height:96px;margin:0 auto;border-radius:28px;background:linear-gradient(145deg,#8e8e93,#48484a);display:flex;align-items:center;justify-content:center;color:#fff;font-size:44px;box-shadow:0 12px 30px rgba(0,0,0,.22);animation:sdFloat 3s ease-in-out infinite}
+.sd-x{position:absolute;right:-8px;bottom:-8px;width:34px;height:34px;border-radius:50%;background:#ff453a;display:flex;align-items:center;justify-content:center;font-size:17px;border:3px solid var(--app-bg,#f2f2f7)}
+.sd-x i{position:static!important;font-size:17px!important}
+@keyframes sdFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.sd-status{display:flex;width:max-content;margin-left:auto!important;margin-right:auto!important;align-items:center;gap:8px;margin-top:18px;padding:8px 14px;border-radius:99px;background:rgba(120,120,128,.14);font-size:14px;color:var(--app-hint,#8e8e93)}
