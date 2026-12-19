@@ -1,24 +1,47 @@
 // ================= Offline runner (shown on the "Server is down" screen after a few retries) =================
 // Colourful endless runner: jump over cacti. Tap the game (or Space / ↑) to jump. Sound effects are generated with WebAudio.
 (function () {
-    const W = 360, H = 250, GROUND = 214, G = 2900, JUMP = 930, S = 1.45;
+    const W = 360, H = 276, GROUND = 214, G = 2900, JUMP = 930, S = 1.45;
     let cv, ctx, raf = 0, last = 0, st = null, best = 0, muted = false, ac = null, clouds = [], main = null;
     try { best = parseInt(localStorage.getItem('sd_best')) || 0; muted = localStorage.getItem('sd_mute') === '1'; } catch (e) {}
 
-    // ---- sound (tiny synth, no audio files) ----
-    function tone(f1, f2, dur, type, vol) {
+    // ---- sound (small WebAudio synth: louder, layered, through a compressor) ----
+    let bus = null, noiseBuf = null;
+    function audio() {
+        if (!ac) {
+            ac = new (window.AudioContext || window.webkitAudioContext)();
+            const comp = ac.createDynamicsCompressor(), master = ac.createGain(); master.gain.value = 1.3;
+            comp.connect(master); master.connect(ac.destination); bus = comp;
+            noiseBuf = ac.createBuffer(1, ac.sampleRate * 0.5, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        }
+        if (ac.state === 'suspended') ac.resume(); return ac;
+    }
+    function tone(f1, f2, dur, type, vol, delay) {
         if (muted) return;
         try {
-            ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume();
-            const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
-            o.type = type || 'square'; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(Math.max(30, f2), t + dur);
-            g.gain.setValueAtTime(vol || 0.07, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-            o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur + 0.02);
+            const a = audio(), t = a.currentTime + (delay || 0);
+            [0, 7].forEach((det, i) => {                                   // two slightly detuned voices = fuller sound
+                const o = a.createOscillator(), g = a.createGain();
+                o.type = type || 'square'; o.detune.value = det; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(Math.max(30, f2), t + dur);
+                g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime((vol || 0.2) * (i ? .6 : 1), t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+                o.connect(g); g.connect(bus); o.start(t); o.stop(t + dur + 0.03);
+            });
         } catch (e) {}
     }
-    const sJump = () => tone(360, 820, 0.14, 'square', 0.06), sTap = () => tone(520, 520, 0.05, 'triangle', 0.08);
-    const sDie = () => { tone(320, 55, 0.45, 'sawtooth', 0.09); setTimeout(() => tone(180, 40, 0.3, 'square', 0.05), 90); };
-    const sPoint = () => { tone(880, 880, 0.07, 'square', 0.05); setTimeout(() => tone(1320, 1320, 0.1, 'square', 0.05), 85); };
+    function noise(dur, vol, f, delay) {
+        if (muted) return;
+        try {
+            const a = audio(), t = a.currentTime + (delay || 0), s = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain();
+            s.buffer = noiseBuf; fl.type = 'lowpass'; fl.frequency.setValueAtTime(f, t); fl.frequency.exponentialRampToValueAtTime(120, t + dur);
+            g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+            s.connect(fl); fl.connect(g); g.connect(bus); s.start(t); s.stop(t + dur);
+        } catch (e) {}
+    }
+    const sJump = () => { tone(300, 900, 0.16, 'square', 0.22); tone(600, 1300, 0.12, 'triangle', 0.18, 0.02); };
+    const sTap = () => { tone(660, 990, 0.08, 'triangle', 0.3); };
+    const sDie = () => { noise(0.35, 0.5, 2500); tone(420, 50, 0.55, 'sawtooth', 0.3); tone(210, 40, 0.5, 'square', 0.2, 0.12); };
+    const sPoint = () => { [880, 1175, 1568].forEach((f, i) => tone(f, f, 0.11, 'square', 0.2, i * 0.08)); };
+    const sLand = () => noise(0.06, 0.18, 900);
 
     // ---- pre-rendered sprites / layers: the per-frame work is only a handful of drawImage calls ----
     let RS = 1, spr = {}, layer = {}, cact = new Map(), skyCache = { k: -1, g: null };
@@ -91,7 +114,7 @@
             st.t += dt; st.speed = Math.min(640, 280 + st.t * 10); st.score += dt * st.speed / 16; st.f += dt * 11;
             st.hx += st.speed * dt * .15; st.h2x += st.speed * dt * .35; st.gx += st.speed * dt;
             const ps = Math.floor(st.score / 100); if (ps > st.ms) { st.ms = ps; sPoint(); }
-            st.vy -= G * dt; st.y = Math.max(0, st.y + st.vy * dt); if (st.y === 0) st.vy = 0;
+            const air = st.y > 0; st.vy -= G * dt; st.y = Math.max(0, st.y + st.vy * dt); if (st.y === 0) { if (air) sLand(); st.vy = 0; }
             st.next -= dt;
             if (st.next <= 0) { const n = Math.random() < .3 ? 2 : 1; for (let i = 0; i < n; i++) st.obs.push({ x: W + 10 + i * 28, w: WS[(Math.random() * 3) | 0], h: HS[(Math.random() * 4) | 0] }); st.next = (0.8 + Math.random() * 0.9) * (330 / st.speed) + 0.4; }
             for (const o of st.obs) o.x -= st.speed * dt;
