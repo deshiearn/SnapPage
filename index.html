@@ -45,6 +45,7 @@
             <h2>Server is down</h2>
             <p>We can't reach SnapPages right now. Don't worry, your data is safe. The app will reopen by itself as soon as the server is back.</p>
             <div class="sd-status"><i class="fas fa-circle-notch fa-spin"></i> <span id="sdStatus">Reconnecting…</span></div>
+            <div id="sdGame" class="hidden sd-game"><canvas id="sdCanvas" style="width:340px;height:130px"></canvas><small>While you wait: tap the dino to jump</small></div>
             <button onclick="sdRetry()">Retry now</button>
             <a href="https://t.me/+lNYv0-1Y_Lo3NjVl" target="_blank" class="mt-support"><i class="fas fa-headset"></i> Contact Support</a>
         </div>
@@ -607,6 +608,7 @@
     </div>
 
     <script src="/assets/js/maint.js?v=__V__"></script>
+    <script src="/assets/js/dino.js?v=__V__" defer></script>
     <script src="/assets/js/theme.js?v=__V__" defer></script>
     <script src="/assets/js/guest.js?v=__V__" defer></script>
     <script src="/assets/js/i18n.js?v=__V__" defer></script>

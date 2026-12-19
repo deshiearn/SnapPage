@@ -44,6 +44,7 @@
             if (r.ok) { if (st) st.textContent = 'Back online! Opening…'; clearInterval(pollTimer); setTimeout(() => location.reload(), 600); return; }
         } catch (e) { /* still down */ }
         tries++;
+        if (tries >= 3 && window.sdDino) sdDino.show();     // after a few retries: something to play while waiting
         if (st) st.textContent = tries < 6 ? 'Reconnecting…' : 'Still trying… (attempt ' + tries + ')';
     }
     window.sdRetry = () => { const st = document.getElementById('sdStatus'); if (st) st.textContent = 'Checking…'; poll(); };
