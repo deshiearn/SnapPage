@@ -247,3 +247,6 @@ Render keeps the **API + bot + /admin**. Cloudflare serves the static app and an
 - Cloudflare → Workers & Pages → `snappage` → Settings → Build: **Build command** `node tools/build-pages.js`, **Deploy command** `npx wrangler deploy` (the default). Push to `main` = auto deploy.
 - `tools/build-pages.js` points every non-media `/api/...` call at Render and leaves media URLs same-origin for the worker.
 - BotFather → /myapps → set the Web App URL to the workers.dev address. Mini Ads rewards still call the Render `/mads-reward`.
+
+### Server-down screen
+`assets/js/maint.js` also watches API calls: if the backend (Render) is unreachable or answers 502/503/504 twice within 15 s, a full-screen **Server is down** page appears (Retry now + Support). It polls `/healthz` every 5 s and reloads the app automatically when the server is back. Media (videos/images) failures are ignored, and the existing admin Maintenance page still works as before.
