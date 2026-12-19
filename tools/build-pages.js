@@ -13,7 +13,7 @@ fs.mkdirSync(out, { recursive: true });
 
 // every absolute "/api/..." and "/admin" URL must point at the backend, relative asset URLs stay on Pages
 const fix = (s) => s
-    .replace(/(["'`(])\/api\//g, `$1${API}/api/`)
+    .replace(/(["'`(])\/api\/(?!(?:videoStream|tgImage|tgVideo|customEmoji|channelPhoto|badgeEmoji|founderEmoji)\b)/g, `$1${API}/api/`)   // media stays same-origin: the edge worker caches it
     .replace(/(["'`])\/admin\?/g, `$1${API}/admin?`)
     .replace(/__V__/g, ver).replace(/__VER__/g, ver).replace(/__BOT_ID__/g, '');
 
@@ -38,5 +38,5 @@ fs.writeFileSync(path.join(out, '_headers'), `/assets/*
   Cache-Control: no-cache
 `);
 const left = [];
-(function scan(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) scan(p); else if (/\.(js|html)$/.test(e.name)) { const t = fs.readFileSync(p, 'utf8'); (t.match(/(["'`(])\/api\//g) || []).length && left.push(p); } } })(out);
+(function scan(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) scan(p); else if (/\.(js|html)$/.test(e.name)) { const t = fs.readFileSync(p, 'utf8'); (t.match(/(["'`(])\/api\/(?!(?:videoStream|tgImage|tgVideo|customEmoji|channelPhoto|badgeEmoji|founderEmoji)\b)/g) || []).length && left.push(p); } } })(out);
 console.log(`Pages build ok -> dist (API: ${API}, version ${ver})` + (left.length ? `\nWARNING relative /api left in: ${left.join(', ')}` : ''));

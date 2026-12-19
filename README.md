@@ -241,10 +241,9 @@ Video stories were removed. A story is either a photo (with caption) or a text s
 ### Top Reels strip
 The home feed starts with a **Top Reels** rail (below Stories): the 10 best reels of the last 14 days (views + 8×likes), small 9:16 cards with a video frame, view count, author avatar, top-3 rank badge and a Stars lock for paid reels. Tap = opens that reel in the Reels page, "See all" = Reels tab. `/api/topReels` is cached for 2 minutes for everyone; frames are fetched only for cards that scroll into view. No SQL needed.
 
-### Hosting the front end on Cloudflare Pages (optional)
-The Render server keeps running the **API + bot** (and `/admin`); Cloudflare Pages only serves the static app (faster, no cold start for the UI, free).
-1. Cloudflare dashboard → **Workers & Pages → Create → Pages → Connect to Git** → pick `deshiearn/snappage`, branch `main`.
-2. Build settings: **Framework preset: None**, **Build command:** `node tools/build-pages.js`, **Build output directory:** `dist`. (Optional env var `API_BASE` if the Render URL ever changes.)
-3. Deploy → you get `https://<name>.pages.dev`.
-4. BotFather → `/myapps` (or `/setmenubutton`) → set the Mini App / menu button URL to the `pages.dev` URL.
-`tools/build-pages.js` rewrites every `/api/...` call to the Render URL and fills the version placeholders; the API already allows cross-origin requests. Mini Ads rewards still call `https://snappage-h0fa.onrender.com/mads-reward`.
+### Cloudflare (static front end + media cache) — `snappage.deshiearnofficial.workers.dev`
+Render keeps the **API + bot + /admin**. Cloudflare serves the static app and an edge worker (`worker/index.js`) that **caches media** (free reels, images, custom emoji, channel photos) so Render sends each file only once — this is what saves Render's 5 GB free bandwidth. Paid (`?t=` signed) videos are never cached.
+- Config: `wrangler.jsonc` (assets from `dist/`, worker runs first only for `/api/*` media paths; `API_ORIGIN` var = Render URL).
+- Cloudflare → Workers & Pages → `snappage` → Settings → Build: **Build command** `node tools/build-pages.js`, **Deploy command** `npx wrangler deploy` (the default). Push to `main` = auto deploy.
+- `tools/build-pages.js` points every non-media `/api/...` call at Render and leaves media URLs same-origin for the worker.
+- BotFather → /myapps → set the Web App URL to the workers.dev address. Mini Ads rewards still call the Render `/mads-reward`.
