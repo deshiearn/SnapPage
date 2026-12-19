@@ -250,4 +250,4 @@ Render keeps the **API + bot + /admin**. Cloudflare serves the static app and an
 
 ### Server-down screen
 `assets/js/maint.js` also watches API calls: if the backend (Render) is unreachable or answers 502/503/504 twice within 15 s, a full-screen **Server is down** page appears (Retry now + Support). It polls `/healthz` every 5 s and reloads the app automatically when the server is back. Media (videos/images) failures are ignored, and the existing admin Maintenance page still works as before.
-After 3 failed reconnect attempts the Server-down screen also shows a small offline dino-runner (`assets/js/dino.js`): tap to jump over cacti, best score is saved on the device.
+After 3 failed reconnect attempts the Server-down screen also shows a colourful offline dino-runner (`assets/js/dino.js`): day→sunset→night sky, parallax hills, dust, synthesized sound effects (mute button), best score saved on the device.
