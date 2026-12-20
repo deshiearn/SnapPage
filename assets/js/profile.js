@@ -38,6 +38,7 @@ function renderProfile(p) {
     const canTg = !String(p.id).startsWith('g') && !p.isSelf && (p.username || !isChannel);
     const tgBtn = canTg
         ? `<button onclick="openProfileLink('${p.type}', '${p.id}', '${p.username || ''}')" class="pf-tg-btn"><i class="fas fa-paper-plane"></i> ${isChannel ? t('visit_tg') : t('chat_tg')}</button>` : '';
+    const msgBtn = (!p.isSelf && !isChannel && /^\d{3,20}$/.test(String(p.id)) && window.openChat) ? `<button onclick="chatWith('${p.id}')" class="pf-tg-btn"><i class="fas fa-comment-dots"></i> Message</button>` : '';
     const founder = p.founder
         ? `<div class="founder-pill">${founderBadge('fdpill')} ${t('founder')}</div>` : '';
     document.getElementById('profileBody').innerHTML = `
@@ -62,7 +63,7 @@ function renderProfile(p) {
             <div class="pf-actions">${followBtn}</div>
             <div class="pf-sub">
                 <button onclick="copyProfileLink()"><i class="fas fa-link"></i> ${t('copy_link')}</button>
-                ${tgBtn}
+                ${msgBtn}${tgBtn}
             </div>
         </div>
         <div class="flex border-b mx-4">

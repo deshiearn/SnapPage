@@ -237,6 +237,14 @@
                     <h5 class="font-bold text-xs mt-3 mb-1">Monetized accounts</h5><div id="mzAccs" class="text-xs"></div>
                 </div>
                 <div class="bg-white p-4 rounded-2xl border">
+                    <h4 class="font-bold text-sm mb-2"><i class="fas fa-comment-dots text-blue-500"></i> Chat &amp; Random Chat</h4>
+                    <label class="flex items-center justify-between text-sm py-1"><span>Chat (DM) enabled</span><input id="chOn" type="checkbox"></label>
+                    <label class="flex items-center justify-between text-sm py-1"><span>Random Chat enabled</span><input id="chRandom" type="checkbox"></label>
+                    <p id="chLive" class="text-[11px] text-gray-400 mt-1"></p>
+                    <button onclick="saveChat()" class="mt-2 w-full bg-blue-500 text-white rounded-lg py-2 text-sm font-bold">Save Chat</button>
+                    <div id="chReports" class="text-xs mt-2"></div>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border">
                     <h4 class="font-bold text-sm mb-2"><i class="fas fa-rectangle-ad text-orange-500"></i> Mini Ads</h4>
                     <div class="grid grid-cols-2 gap-2 text-xs">
                         <label class="block col-span-2"><span class="text-gray-500">Secret (from Mini Ads panel) <b id="maSecretState"></b></span><input id="maSecret" type="password" autocomplete="off" placeholder="Paste new secret to replace" class="w-full bg-gray-50 border rounded-lg p-2 mt-0.5 outline-none"></label>
@@ -466,7 +474,7 @@
             if (tab === 'settings') loadAdminSettings();
             if (tab === 'ads') loadAds();
             if (tab === 'system') loadSystem();
-            if (tab === 'stars') { loadStars(); loadLedger(); loadMonet(); loadMads(); }
+            if (tab === 'stars') { loadStars(); loadLedger(); loadMonet(); loadMads(); loadChat(); }
             if (tab === 'users') loadUsers();
             if (tab === 'content') loadContent();
             if (tab === 'channels') loadChannels();
@@ -741,6 +749,16 @@
         };
         window.mzToggle = async (ownerId, status) => { await adminFetch('/api/admin/monet/status', { ownerId, status }); loadMonet(); };
 
+        async function loadChat() {
+            const d = await adminFetch('/api/admin/chat/get'); if (!d || d.error) return;
+            $('chOn').checked = d.on; $('chRandom').checked = d.random;
+            $('chLive').innerText = `Online now: ${d.live.online} · searching: ${d.live.searching} · random chats: ${d.live.sessions}`;
+            $('chReports').innerHTML = d.reports.length ? '<b>Latest reports</b>' + d.reports.map(r => `<div class="ad-row"><span>${esc(r.kind)}: ${esc(r.reporter)} → ${esc(r.reported)}</span><span class="text-gray-400">${new Date(r.created_at).toLocaleDateString()}</span></div>`).join('') : '';
+        }
+        window.saveChat = async () => {
+            const d = await adminFetch('/api/admin/chat/save', { on: $('chOn').checked, random: $('chRandom').checked });
+            if (d && d.success) showAlert('Saved'); else showAlert((d && d.error) || 'Failed');
+        };
         async function loadMads() {
             const d = await adminFetch('/api/admin/mads/get'); if (!d || d.error) return;
             $('maSecretState').innerText = d.secretSet ? '✓ set' : '✗ not set'; $('maSecretState').style.color = d.secretSet ? '#30d158' : '#ff453a';

@@ -168,6 +168,8 @@ tg.BackButton.onClick(() => {
         const lastModal = openModalsStack[openModalsStack.length - 1];
         if (lastModal === '__shorts__') {
             exitShorts();
+        } else if (lastModal === 'chatApp') {
+            chatBack();
         } else if (lastModal === 'storyViewer') {
             closeStoryViewer();
         } else if (SHEET_MAP[lastModal]) {

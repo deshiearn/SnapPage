@@ -160,6 +160,7 @@ const starsSchemaErr = (e) => /price|preview_url|paid_assets|star_|stars_|unlock
 require('./admin2').register({ app, supabase, requireAdminUser, requireAdminPassword, fetchUsersWithChannels });
 require('./mads').register({ app, supabase, requireAdminUser, requireAdminPassword });
 require('./monetize').register({ app, supabase, validateTGData, isRealTgId, requireAdminUser, requireAdminPassword, bot, getLevelData });
+require('./chat').register({ app, supabase, validateTGData, isRealTgId, bot, requireAdminUser, requireAdminPassword });
 const stars = require('./stars').register({ app, supabase, validateTGData, isRealTgId, requireAdminUser, requireAdminPassword, bot, getUserMetaBatch });
 
 // ================= Telegram-native image hosting (replaces ImgBB) =================

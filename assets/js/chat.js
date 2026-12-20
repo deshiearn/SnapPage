@@ -1,0 +1,280 @@
+'use strict';
+// ================= Chat: direct messages + Random Chat (iOS Messages style) =================
+// Realtime uses one long-poll request (/api/chat/poll) that only runs while the chat screen is open.
+const CH = { cfg: null, open: false, view: 'list', threads: [], cur: null, msgs: [], more: false, cursor: undefined, polling: false, ctl: null, unread: 0, rnd: { state: 'idle', s: null, msgs: [] }, bg: null };
+const chEsc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const chApi = async (path, body) => {
+    const r = await fetch('/api/chat/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: tgAuth(), ...(body || {}) }) });
+    const j = await r.json().catch(() => ({})); if (!r.ok && !j.error) j.error = 'Error'; return j;
+};
+const chAva = (p) => (p && p.photo) || `https://ui-avatars.com/api/?name=${encodeURIComponent((p && p.name) || 'U')}&background=random&color=fff`;
+const chHaptic = (k) => { try { tg.HapticFeedback.impactOccurred(k || 'light'); } catch (e) {} };
+const chToast = (m) => { try { showAlert(m); } catch (e) { alert(m); } };
+function chTime(iso) {
+    const d = new Date(iso), n = new Date(), hm = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    if (d.toDateString() === n.toDateString()) return hm;
+    const y = new Date(n - 86400000); if (d.toDateString() === y.toDateString()) return 'Yesterday';
+    return (n - d < 6 * 86400000) ? d.toLocaleDateString([], { weekday: 'short' }) : d.toLocaleDateString([], { day: 'numeric', month: 'short' });
+}
+const RCOL = ['#ff9f0a', '#ff375f', '#bf5af2', '#5e5ce6', '#0a84ff', '#30d158', '#64d2ff', '#ff453a'];
+
+// ---------- nav badge / background unread ----------
+function chBadge() { const b = document.getElementById('chatBadge'); if (!b) return; b.textContent = CH.unread > 9 ? '9+' : CH.unread; b.classList.toggle('hidden', !(CH.unread > 0)); }
+async function chBgCheck() {
+    if (CH.open || document.hidden || !CH.cfg || !CH.cfg.chat) return;
+    try { const j = await chApi('unread'); if (typeof j.unread === 'number') { CH.unread = j.unread; chBadge(); } } catch (e) {}
+}
+window.initChat = async () => {
+    try {
+        const c = await chApi('config');
+        CH.cfg = c;
+        const nb = document.getElementById('nav-chat'); if (nb) nb.classList.toggle('hidden', !c.chat);
+        if (c.chat) { chBgCheck(); if (!CH.bg) CH.bg = setInterval(chBgCheck, 60000); }
+    } catch (e) {}
+};
+
+// ---------- shell ----------
+function chBuild() {
+    if (document.getElementById('chatApp')) return;
+    const d = document.createElement('div'); d.id = 'chatApp'; d.className = 'ch-app hidden';
+    d.innerHTML = `
+      <section id="chList" class="ch-page"><header class="ch-bar"><button class="ch-ib" onclick="closeChat()" aria-label="Close"><i class="fas fa-xmark"></i></button><div class="ch-title">Chats</div><span class="ch-ib"></span></header>
+        <div id="chListBody" class="ch-scroll"></div></section>
+      <section id="chConv" class="ch-page ch-right"><header class="ch-bar ch-bar-c"><button class="ch-ib" onclick="chBack()" aria-label="Back"><i class="fas fa-chevron-left"></i></button>
+          <button class="ch-peer" onclick="chPeerProfile()"><img id="chcAva" class="ch-ava-s" alt=""><span id="chcName"></span></button>
+          <button class="ch-ib" onclick="chConvMenu()" aria-label="More"><i class="fas fa-ellipsis"></i></button></header>
+        <div id="chMsgs" class="ch-scroll ch-msgs" onscroll="chMsgScroll(this)"></div>
+        <div id="chBlockedBar" class="ch-blocked hidden">You blocked this user. <button onclick="chToggleBlock()">Unblock</button></div>
+        <form id="chBar" class="ch-input" onsubmit="return chSend(event)"><textarea id="chInp" rows="1" maxlength="1000" placeholder="Message" oninput="chGrow(this)"></textarea><button id="chSendBtn" type="submit" class="ch-send" aria-label="Send"><i class="fas fa-arrow-up"></i></button></form></section>
+      <section id="chRnd" class="ch-page ch-up"><header class="ch-bar ch-bar-c"><button class="ch-ib" onclick="chBack()" aria-label="Back"><i class="fas fa-chevron-left"></i></button><div class="ch-title" id="chrTitle">Random Chat</div>
+          <button class="ch-ib" id="chrMenu" onclick="chRndMenu()" aria-label="More"><i class="fas fa-ellipsis"></i></button></header>
+        <div id="chrBody" class="ch-rbody"></div>
+        <form id="chrBar" class="ch-input hidden" onsubmit="return chRndSend(event)"><textarea id="chrInp" rows="1" maxlength="1000" placeholder="Say something nice…" oninput="chGrow(this)"></textarea><button type="submit" class="ch-send" aria-label="Send"><i class="fas fa-arrow-up"></i></button></form></section>`;
+    document.body.appendChild(d);
+    ['chInp', 'chrInp'].forEach(id => document.getElementById(id).addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); e.target.form.requestSubmit(); } }));
+}
+window.chGrow = (t) => { t.style.height = 'auto'; t.style.height = Math.min(110, t.scrollHeight) + 'px'; };
+const chShow = (id, on) => { const el = document.getElementById(id); el.classList.toggle('on', on); };
+
+window.openChat = async (opts) => {
+    if (CH.cfg && !CH.cfg.chat) return chToast('Chat is turned off right now.');
+    chBuild(); chHaptic();
+    const app = document.getElementById('chatApp');
+    if (!CH.open) {
+        CH.open = true; app.classList.remove('hidden'); requestAnimationFrame(() => app.classList.add('on'));
+        if (!openModalsStack.includes('chatApp')) openModalsStack.push('chatApp'); syncBackButton();
+        chPoll();
+    }
+    chShow('chConv', false); chShow('chRnd', false); CH.view = 'list'; CH.cur = null;
+    await chLoadThreads();
+    if (opts && opts.peer) chOpenPeer(opts.peer);
+};
+window.closeChat = () => {
+    const app = document.getElementById('chatApp'); if (!app) return;
+    if (CH.rnd.state === 'searching' || CH.rnd.state === 'chatting') chApi('random/leave').catch(() => {});
+    CH.rnd = { state: 'idle', s: null, msgs: [] };
+    CH.open = false; app.classList.remove('on'); setTimeout(() => { if (!CH.open) app.classList.add('hidden'); }, 320);
+    if (CH.ctl) { try { CH.ctl.abort(); } catch (e) {} }
+    openModalsStack = openModalsStack.filter(m => m !== 'chatApp'); syncBackButton(); chBgCheck();
+};
+window.chBack = () => {
+    if (CH.view === 'rnd') {
+        if (CH.rnd.state === 'chatting' || CH.rnd.state === 'searching') { chApi('random/leave').catch(() => {}); }
+        CH.rnd = { state: 'idle', s: null, msgs: [] }; chShow('chRnd', false); CH.view = 'list';
+    } else if (CH.view === 'conv') { chShow('chConv', false); CH.view = 'list'; CH.cur = null; chLoadThreads(); }
+    else closeChat();
+    chHaptic();
+};
+window.chatBack = () => { if (CH.view !== 'list') chBack(); else closeChat(); };
+window.chatWith = (peer) => { closeSheet('profileModalBg', 'profileSheet'); openChat({ peer: String(peer) }); };
+
+// ---------- list ----------
+async function chLoadThreads() {
+    const body = document.getElementById('chListBody');
+    const head = `<button class="ch-rand" onclick="chOpenRandom()"><span class="ch-rand-ic"><i class="fas fa-user-secret"></i></span><span class="ch-rand-t"><b>Random Chat</b><small>Talk to a stranger, anonymously</small></span><i class="fas fa-chevron-right"></i></button>`;
+    if (!CH.threads.length) body.innerHTML = head + '<div class="ch-empty"><i class="fas fa-comment-dots"></i><p>Loading…</p></div>';
+    const j = await chApi('threads');
+    if (j.error) { body.innerHTML = head + `<div class="ch-empty"><i class="fas fa-comment-dots"></i><p>${chEsc(j.error)}</p></div>`; return; }
+    CH.threads = j.threads || []; CH.unread = CH.threads.filter(t => t.unread > 0).length; chBadge();
+    chDrawThreads();
+}
+function chDrawThreads() {
+    const body = document.getElementById('chListBody');
+    const head = `<button class="ch-rand" onclick="chOpenRandom()"><span class="ch-rand-ic"><i class="fas fa-user-secret"></i></span><span class="ch-rand-t"><b>Random Chat</b><small>Talk to a stranger, anonymously</small></span><i class="fas fa-chevron-right"></i></button>`;
+    body.innerHTML = head + (CH.threads.length ? `<div class="ch-group">${CH.threads.map((t, i) => `
+      <button class="ch-row" style="animation-delay:${Math.min(i, 10) * 25}ms" onclick="chOpenThread(${t.id})"><img class="ch-ava" loading="lazy" src="${chEsc(chAva(t.peer))}" onerror="this.src='https://ui-avatars.com/api/?name=U'" alt="">
+        <span class="ch-rt"><span class="ch-r1"><b>${chEsc(t.peer.name)}</b><em>${chTime(t.at)}</em></span><span class="ch-r2"><span class="${t.unread ? 'ch-prev u' : 'ch-prev'}">${t.mine ? 'You: ' : ''}${chEsc(t.last)}</span>${t.unread ? '<i class="ch-dot"></i>' : ''}</span></span></button>`).join('')}</div>`
+      : '<div class="ch-empty"><i class="fas fa-comment-dots"></i><p>No chats yet</p><small>Open someone\'s profile and tap Message, or try Random Chat.</small></div>');
+}
+
+// ---------- conversation ----------
+window.chOpenThread = (id) => { const t = CH.threads.find(x => x.id === id); if (t) chEnterConv(t); };
+async function chOpenPeer(peer) {
+    const j = await chApi('open', { peer });
+    if (j.error) return chToast(j.error);
+    chEnterConv(j.thread);
+}
+async function chEnterConv(t) {
+    CH.cur = t; CH.msgs = []; CH.view = 'conv';
+    document.getElementById('chcAva').src = chAva(t.peer); document.getElementById('chcName').textContent = t.peer.name;
+    document.getElementById('chMsgs').innerHTML = '<div class="ch-load"><i class="fas fa-spinner fa-spin"></i></div>';
+    document.getElementById('chInp').value = ''; chGrow(document.getElementById('chInp'));
+    chShow('chConv', true);
+    const j = await chApi('messages', { thread: t.id });
+    if (j.error) { document.getElementById('chMsgs').innerHTML = `<div class="ch-empty"><p>${chEsc(j.error)}</p></div>`; return; }
+    CH.msgs = j.messages; CH.more = j.more; CH.cur = j.thread; CH.cur.blocked = j.blocked;
+    chBlockedUi(); chDrawMsgs(true);
+    const th = CH.threads.find(x => x.id === t.id); if (th) th.unread = 0;
+    CH.unread = CH.threads.filter(x => x.unread > 0).length; chBadge();
+}
+function chBlockedUi() { const b = !!(CH.cur && CH.cur.blocked); document.getElementById('chBlockedBar').classList.toggle('hidden', !b); document.getElementById('chBar').classList.toggle('hidden', b); }
+function chMsgHtml(m, i, arr, readIdx) {
+    const prev = arr[i - 1], next = arr[i + 1];
+    const gap = !prev || new Date(m.at) - new Date(prev.at) > 15 * 60000;
+    const first = gap || prev.mine !== m.mine, last = !next || next.mine !== m.mine || new Date(next.at) - new Date(m.at) > 15 * 60000;
+    return (gap ? `<div class="ch-time">${chTime(m.at)}</div>` : '') + `<div class="ch-b ${m.mine ? 'me' : 'th'} ${first ? 'f' : ''} ${last ? 'l' : ''} ${m.pending ? 'pend' : ''}" data-id="${m.id || ''}">${chEsc(m.body)}</div>` + (m.mine && i === readIdx ? '<div class="ch-read">Read</div>' : '');
+}
+function chDrawMsgs(bottom) {
+    const el = document.getElementById('chMsgs'), prevH = el.scrollHeight;
+    if (!CH.msgs.length) { el.innerHTML = `<div class="ch-empty"><img class="ch-ava big" src="${chEsc(chAva(CH.cur.peer))}" alt=""><p>${chEsc(CH.cur.peer.name)}</p><small>Say hello 👋</small></div>`; return; }
+    const lastMine = CH.msgs.map(m => m.mine).lastIndexOf(true);
+    const readIdx = (CH.peerRead && lastMine >= 0 && lastMine === CH.msgs.length - 1) ? lastMine : -1;
+    el.innerHTML = (CH.more ? '<div class="ch-load"><i class="fas fa-spinner fa-spin"></i></div>' : '') + CH.msgs.map((m, i, a) => chMsgHtml(m, i, a, readIdx)).join('');
+    if (bottom) el.scrollTop = el.scrollHeight; else el.scrollTop = el.scrollHeight - prevH + el.scrollTop;
+}
+let chLoadingOld = false;
+window.chMsgScroll = async (el) => {
+    if (el.scrollTop > 40 || !CH.more || chLoadingOld || !CH.cur || !CH.msgs.length) return;
+    chLoadingOld = true;
+    const first = CH.msgs.find(m => m.id);
+    const j = await chApi('messages', { thread: CH.cur.id, before: first && first.id });
+    if (j.messages) { CH.msgs = j.messages.concat(CH.msgs); CH.more = j.more; const h = el.scrollHeight, top = el.scrollTop; chDrawMsgs(false); el.scrollTop = el.scrollHeight - h + top; }
+    chLoadingOld = false;
+};
+window.chSend = (e) => {
+    e.preventDefault();
+    const inp = document.getElementById('chInp'), body = inp.value.trim(); if (!body || !CH.cur) return false;
+    inp.value = ''; chGrow(inp); chHaptic('light'); CH.peerRead = false;
+    const cid = 'c' + Date.now(), m = { id: 0, cid, mine: true, body, at: new Date().toISOString(), pending: true };
+    CH.msgs.push(m); chDrawMsgs(true);
+    chApi('send', { thread: CH.cur.id, body, cid }).then(j => {
+        if (j.error) { CH.msgs = CH.msgs.filter(x => x !== m); chDrawMsgs(true); inp.value = body; chToast(j.error); return; }
+        m.id = j.msg.id; m.at = j.msg.at; m.pending = false; chDrawMsgs(true);
+        const t = CH.threads.find(x => x.id === CH.cur.id); if (t) { t.last = body; t.mine = true; t.at = m.at; CH.threads.sort((a, b) => new Date(b.at) - new Date(a.at)); }
+    }).catch(() => { m.pending = false; chToast('Could not send. Check your connection.'); });
+    return false;
+};
+window.chPeerProfile = () => { if (CH.cur && window.openProfile) { chHaptic(); openProfile(CH.cur.peer.id); } };
+window.chConvMenu = () => {
+    if (!CH.cur) return;
+    const blocked = CH.cur.blocked;
+    if (tg.showPopup) tg.showPopup({ title: CH.cur.peer.name, message: 'Chat options', buttons: [{ id: 'block', type: blocked ? 'default' : 'destructive', text: blocked ? 'Unblock' : 'Block' }, { id: 'report', type: 'destructive', text: 'Report' }, { type: 'cancel' }] }, (id) => { if (id === 'block') chToggleBlock(); if (id === 'report') chReport(); });
+};
+window.chToggleBlock = async () => {
+    const on = !CH.cur.blocked; const j = await chApi('block', { peer: CH.cur.peer.id, on });
+    if (j.error) return chToast(j.error); CH.cur.blocked = on; chBlockedUi(); chToast(on ? 'User blocked' : 'User unblocked');
+};
+async function chReport() { const j = await chApi('report', { thread: CH.cur.id }); chToast(j.error || 'Reported. Thank you.'); }
+
+// ---------- realtime ----------
+async function chPoll() {
+    if (CH.polling) return; CH.polling = true; let fails = 0;
+    while (CH.open) {
+        CH.ctl = new AbortController(); const to = setTimeout(() => CH.ctl.abort(), 35000);
+        try {
+            const r = await fetch('/api/chat/poll', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: tgAuth(), cursor: CH.cursor }), signal: CH.ctl.signal });
+            clearTimeout(to);
+            if (r.status === 403) { CH.polling = false; return; }
+            const j = await r.json(); fails = 0;
+            if (typeof j.cursor === 'number') CH.cursor = j.cursor;
+            (j.events || []).forEach(chEvent);
+        } catch (e) { clearTimeout(to); if (!CH.open) break; fails++; await new Promise(r => setTimeout(r, Math.min(15000, 1500 * fails))); }
+    }
+    CH.polling = false;
+}
+function chEvent(ev) {
+    if (ev.t === 'reset') { chLoadThreads(); if (CH.view === 'conv' && CH.cur) chEnterConv(CH.cur); if (CH.view === 'rnd') chRndSync(); return; }
+    if (ev.t === 'msg') {
+        const th = CH.threads.find(x => x.id === ev.thread);
+        if (CH.view === 'conv' && CH.cur && CH.cur.id === ev.thread) {
+            CH.msgs.push(ev.msg); chDrawMsgs(true); chHaptic('light'); chApi('read', { thread: ev.thread });
+        } else chHaptic('medium');
+        if (th) { th.last = ev.msg.body; th.mine = false; th.at = ev.msg.at; if (!(CH.view === 'conv' && CH.cur && CH.cur.id === ev.thread)) th.unread = (th.unread || 0) + 1; CH.threads.sort((a, b) => new Date(b.at) - new Date(a.at)); if (CH.view === 'list') chDrawThreads(); }
+        else chLoadThreads();
+        CH.unread = CH.threads.filter(x => x.unread > 0).length; chBadge();
+    } else if (ev.t === 'read') {
+        if (CH.view === 'conv' && CH.cur && CH.cur.id === ev.thread) { CH.peerRead = true; chDrawMsgs(true); }
+    } else if (ev.t === 'sent') {
+        if (CH.view === 'conv' && CH.cur && CH.cur.id === ev.thread && !CH.msgs.some(m => m.cid === ev.cid || (m.id && m.id === ev.msg.id))) { CH.msgs.push(ev.msg); chDrawMsgs(true); }
+    } else if (ev.t === 'r_match') chRndMatched(ev.session);
+    else if (ev.t === 'r_msg') { if (CH.view === 'rnd' && CH.rnd.state === 'chatting') { CH.rnd.msgs.push(ev.msg); chRndDraw(); chHaptic('light'); } }
+    else if (ev.t === 'r_end') { if (ev.why !== 'friends' && CH.view === 'rnd' && CH.rnd.state === 'chatting') { CH.rnd.state = 'ended'; CH.rnd.why = ev.why; chRndRender(); chHaptic('medium'); } }
+    else if (ev.t === 'r_friendreq') { if (CH.rnd.s) { CH.rnd.s.friend.them = true; chRndRender(); chHaptic('medium'); } }
+    else if (ev.t === 'r_friends') { CH.rnd.state = 'friends'; CH.rnd.peer = ev.peer; CH.rnd.thread = ev.thread; chRndRender(); chHaptic('heavy'); }
+}
+
+// ---------- Random Chat ----------
+window.chOpenRandom = () => {
+    if (CH.cfg && !CH.cfg.random) return chToast('Random Chat is turned off right now.');
+    chHaptic(); CH.view = 'rnd'; CH.rnd = { state: 'idle', s: null, msgs: [] }; chShow('chRnd', true); chRndRender();
+};
+async function chRndSync() { const j = await chApi('random/state'); if (j.session) chRndMatched(j.session); else if (j.state === 'idle' && CH.rnd.state !== 'ended' && CH.rnd.state !== 'friends') { CH.rnd.state = 'idle'; chRndRender(); } }
+window.chRndStart = async () => {
+    chHaptic('medium'); CH.rnd = { state: 'searching', s: null, msgs: [] }; chRndRender();
+    const j = await chApi('random/join');
+    if (j.error) { CH.rnd.state = 'idle'; chRndRender(); return chToast(j.error); }
+    if (j.session) chRndMatched(j.session);
+};
+function chRndMatched(s) { CH.rnd = { state: 'chatting', s, msgs: s.msgs || [] }; chHaptic('heavy'); chRndRender(); }
+window.chRndNext = async () => { await chApi('random/leave'); chRndStart(); };
+window.chRndStop = async () => { await chApi('random/leave'); CH.rnd = { state: 'idle', s: null, msgs: [] }; chRndRender(); };
+window.chRndFriend = async () => {
+    const j = await chApi('random/friend'); if (j.error) return chToast(j.error);
+    if (j.state === 'requested') { CH.rnd.s.friend.me = true; chRndRender(); chToast('Friend request sent. If they accept, you can chat privately.'); }
+    else if (j.state === 'friends') { CH.rnd.state = 'friends'; CH.rnd.peer = j.peer; CH.rnd.thread = j.thread; chRndRender(); }
+};
+window.chRndMenu = () => {
+    if (CH.rnd.state !== 'chatting') return;
+    tg.showPopup({ title: 'Random Chat', message: 'Report is anonymous and ends this chat.', buttons: [{ id: 'rep', type: 'destructive', text: 'Report & block' }, { type: 'cancel' }] }, async (id) => {
+        if (id !== 'rep') return; await chApi('random/report'); CH.rnd.state = 'ended'; CH.rnd.why = 'reported'; chRndRender(); chToast('Reported. They will not be matched with you again.');
+    });
+};
+window.chRndSend = (e) => {
+    e.preventDefault();
+    const inp = document.getElementById('chrInp'), body = inp.value.trim(); if (!body || CH.rnd.state !== 'chatting') return false;
+    inp.value = ''; chGrow(inp); chHaptic('light');
+    const m = { mine: true, body, at: new Date().toISOString() }; CH.rnd.msgs.push(m); chRndDraw();
+    chApi('random/send', { body }).then(j => { if (j.error) { CH.rnd.msgs = CH.rnd.msgs.filter(x => x !== m); chRndDraw(); chToast(j.error); } });
+    return false;
+};
+function chRndDraw() {
+    const el = document.getElementById('chrMsgs'); if (!el) return;
+    el.innerHTML = `<div class="ch-sys">You are chatting with <b>${chEsc(CH.rnd.s.nick)}</b>. Be kind. No sharing of personal info.</div>` + CH.rnd.msgs.map((m, i, a) => chMsgHtml({ ...m, id: 0 }, i, a, -1)).join('');
+    el.scrollTop = el.scrollHeight;
+}
+function chRndRender() {
+    const b = document.getElementById('chrBody'), bar = document.getElementById('chrBar'), r = CH.rnd, st = r.state;
+    document.getElementById('chrMenu').style.visibility = st === 'chatting' ? 'visible' : 'hidden';
+    bar.classList.toggle('hidden', st !== 'chatting');
+    document.getElementById('chrTitle').textContent = st === 'chatting' ? r.s.nick : 'Random Chat';
+    if (st === 'idle') {
+        b.innerHTML = `<div class="ch-intro"><div class="ch-orb"><i class="fas fa-user-secret"></i></div><h2>Meet someone new</h2><p>You will be matched with a random SnapPages user. Both of you stay anonymous until you both choose to become friends.</p>
+          <ul><li>Messages are not saved</li><li>Report anyone who is rude</li><li>Never share personal details</li></ul><button class="ch-cta" onclick="chRndStart()">Start chatting</button></div>`;
+    } else if (st === 'searching') {
+        b.innerHTML = `<div class="ch-intro"><div class="ch-radar"><i></i><i></i><i></i><span class="ch-orb"><i class="fas fa-user-secret"></i></span></div><h2>Finding someone…</h2><p>Stay on this screen. We will connect you as soon as someone joins.</p><button class="ch-cta ghost" onclick="chRndStop()">Cancel</button></div>`;
+    } else if (st === 'chatting') {
+        const s = r.s, fr = s.friend;
+        b.innerHTML = `<div class="ch-rtools"><span class="ch-rav" style="background:${RCOL[s.color % 8]}">${chEsc(s.nick.slice(0, 1))}</span><div class="ch-rinfo"><b>${chEsc(s.nick)}</b><small>Anonymous stranger</small></div>
+          <button class="ch-pill" onclick="chRndFriend()" ${fr.me ? 'disabled' : ''}><i class="fas fa-user-plus"></i> ${fr.me ? 'Requested' : fr.them ? 'Accept friend' : 'Add friend'}</button>
+          <button class="ch-pill dark" onclick="chRndNext()"><i class="fas fa-arrows-rotate"></i> Next</button></div>
+          <div id="chrMsgs" class="ch-scroll ch-msgs"></div>`;
+        chRndDraw();
+    } else if (st === 'ended') {
+        const why = { reported: 'You reported this user.', idle: 'The chat ended due to inactivity.', offline: 'The stranger disconnected.' }[r.why] || 'The stranger left the chat.';
+        b.innerHTML = `<div class="ch-intro"><div class="ch-orb dim"><i class="fas fa-user-slash"></i></div><h2>Chat ended</h2><p>${why}</p><button class="ch-cta" onclick="chRndStart()">Find someone new</button><button class="ch-cta ghost" onclick="chBack()">Back to chats</button></div>`;
+    } else if (st === 'friends') {
+        const p = r.peer || { name: 'Friend' };
+        b.innerHTML = `<div class="ch-intro"><img class="ch-ava huge" src="${chEsc(chAva(p))}" alt=""><h2>You are now friends 🎉</h2><p>${chEsc(p.name)}${p.username ? ' (@' + chEsc(p.username) + ')' : ''} accepted. You can chat privately now.</p><button class="ch-cta" onclick="chRndToDm()">Open chat</button></div>`;
+    }
+}
+window.chRndToDm = () => { const p = CH.rnd.peer; CH.rnd = { state: 'idle', s: null, msgs: [] }; chShow('chRnd', false); CH.view = 'list'; if (p) chOpenPeer(p.id); };

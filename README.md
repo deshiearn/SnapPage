@@ -254,3 +254,10 @@ Render keeps the **API + bot + /admin**. Cloudflare serves the static app and an
 `assets/js/maint.js` also watches API calls: if the backend (Render) is unreachable or answers 502/503/504 twice within 15 s, a full-screen **Server is down** page appears (Retry now + Support). It polls `/healthz` every 5 s and reloads the app automatically when the server is back. Media (videos/images) failures are ignored, and the existing admin Maintenance page still works as before.
 After 3 failed reconnect attempts the Server-down screen also shows a colourful offline dino-runner (`assets/js/dino.js`): day→sunset→night sky, parallax hills, dust, synthesized sound effects (mute button), best score saved on the device.
 Dino game performance: all art is pre-rendered once into off-screen sprites/layers (hills, ground, cacti, dino frames), each frame is just a few `drawImage` calls, the sky gradient is cached, the loop pauses when the tab is hidden, and the canvas is opaque. The Retry button is hidden while the game is open (reconnecting continues in the background).
+
+
+## Chat & Random Chat
+- Bottom nav → 💬 opens **Chats** (iOS Messages style). Profile → **Message** starts a DM. Run `sql/21_chat.sql` (tables `chat_threads`, `chat_messages`, `chat_blocks`, `chat_reports`).
+- Realtime uses **long polling** (`/api/chat/poll`, one request per user held ~25 s, only while the chat screen is open), so it needs no websockets and works on Render/Cloudflare free plans. Offline users get one Telegram ping per conversation per 30 min. DMs older than 60 days are pruned.
+- **Random Chat**: in-memory matching queue, anonymous nicknames, messages never stored. Both users can tap *Add friend* to reveal profiles and open a normal DM. Report → blocks the user and saves the last 20 messages in `chat_reports`.
+- Admin → Stars → *Chat & Random Chat*: switch Chat / Random Chat on or off, see live counts and latest reports. Limits: 20 DMs/min, 30 random msgs/min, 1000 chars per message.
