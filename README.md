@@ -243,6 +243,8 @@ The home feed starts with a **Top Reels** rail (below Stories): the 10 best reel
 
 ### Cloudflare (static front end + media cache) — `snappage.deshiearnofficial.workers.dev`
 Render keeps the **API + bot + /admin**. Cloudflare serves the static app and an edge worker (`worker/index.js`) that **caches media** (free reels, images, custom emoji, channel photos) so Render sends each file only once — this is what saves Render's 5 GB free bandwidth. Paid (`?t=` signed) videos are never cached.
+
+**Zero-bandwidth mode:** add a Cloudflare *secret* named `BOT_TOKEN` (Worker → Settings → Variables and Secrets). The worker then downloads free images/reels straight from Telegram and caches them, so Render sends no media bytes at all. Without it the worker falls back to Render. Also run `sql/21_video_thumb.sql` so reels get poster thumbnails (feed shows images instead of loading videos). Photos use the ~800 px size, and reels preload only metadata for the next video.
 - Config: `wrangler.jsonc` (assets from `dist/`, worker runs first only for `/api/*` media paths; `API_ORIGIN` var = Render URL).
 - Cloudflare → Workers & Pages → `snappage` → Settings → Build: **Build command** `node tools/build-pages.js`, **Deploy command** `npx wrangler deploy` (the default). Push to `main` = auto deploy.
 - `tools/build-pages.js` points every non-media `/api/...` call at Render and leaves media URLs same-origin for the worker.

@@ -50,13 +50,16 @@ async function loadPosts(page = 1, clearFeed = true) {
 
         await ensureAds();
         if (clearFeed) adCursor = 0;
-        const resolvedHtml = posts.map((post, i) => buildPostCardHtml(post) + (feedAds.length && (i === Math.min(2, posts.length - 1) || i === 7) ? buildAdHtml() : '')).join('');
+        const showReels = feedMode !== 'premium' && feedMode !== 'following' && window.feedReelsRow;
+        const reelSlots = showReels ? [await feedReelsRow(page * 2), await feedReelsRow(page * 2 + 1)] : [];
+        const resolvedHtml = posts.map((post, i) => buildPostCardHtml(post) + (feedAds.length && (i === Math.min(2, posts.length - 1) || i === 7) ? buildAdHtml() : '') + (reelSlots[0] && i === 4 ? reelSlots[0] : '') + (reelSlots[1] && i === 9 ? reelSlots[1] : '')).join('');
 
         if (clearFeed) {
             feed.innerHTML = resolvedHtml;
         } else {
             feed.insertAdjacentHTML('beforeend', resolvedHtml);
         }
+        if (window.feedReelsObserve) feedReelsObserve(feed);
     } catch(e) {
         console.error(e);
         if (clearFeed) {
