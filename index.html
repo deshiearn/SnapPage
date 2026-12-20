@@ -199,6 +199,7 @@
     <nav id="bottomNav" class="fixed bottom-4 left-1/2 transform -translate-x-1/2 bottom-nav shadow-2xl rounded-full flex justify-between items-center px-6 py-3 z-40 border border-gray-200">
         <button onclick="switchTab('home')" class="nav-btn active text-gray-400 transition" id="nav-home"><i class="fas fa-home text-2xl"></i></button>
         <button onclick="switchTab('shorts')" class="nav-btn text-gray-400 transition" id="nav-shorts"><i class="fas fa-play-circle text-2xl"></i></button>
+        <button onclick="openChat()" class="nav-btn text-gray-400 transition relative hidden" id="nav-chat" aria-label="Chats"><i class="fas fa-comment-dots text-2xl"></i><span id="chatBadge" class="notif-badge hidden">0</span></button>
         <button id="bellBtn" onclick="openNotifs()" class="nav-btn text-gray-400 transition relative" aria-label="Notifications">
             <i class="fas fa-bell text-2xl"></i><span id="notifBadge" class="notif-badge hidden">0</span>
         </button>
@@ -628,6 +629,7 @@
     <script src="/assets/js/monet.js?v=__V__" defer></script>
     <script src="/assets/js/ads.js?v=__V__" defer></script>
     <script src="/assets/js/topreels.js?v=__V__" defer></script>
+    <script src="/assets/js/chat.js?v=__V__" defer></script>
     <meta name="mads-bot" content="__BOT_ID__">
     <script src="/assets/js/notifs.js?v=__V__" defer></script>
     <script src="/assets/js/boot.js?v=__V__" defer></script>

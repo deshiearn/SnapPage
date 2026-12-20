@@ -210,6 +210,7 @@ async function initApp() {
         loadTrendingTags();
         loadStories();
         if (window.loadTopReels) loadTopReels();
+        if (window.initChat) initChat();
         loadNotifCount();
         await loadPosts(1, true);
         await loadSupportLink();
