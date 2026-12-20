@@ -968,3 +968,8 @@ img.ce.fdpill{width:1.3em;height:1.3em;vertical-align:-.3em}
 .sd-playing .mt-box>button{display:none}
 .sd-playing .sd-status{margin-bottom:0}
 .sd-mute{right:auto!important;bottom:auto!important;left:10px;top:10px;width:36px!important;height:36px!important;font-size:15px!important}
+/* Reels row inside the home feed */
+.fr-row{margin:10px 0;padding:10px 0 12px;border-radius:18px;background:var(--tg-theme-secondary-bg-color,rgba(120,120,128,.08));animation:trIn .4s both}
+.fr-head{display:flex;align-items:center;justify-content:space-between;padding:0 14px 8px;font-weight:800;font-size:15px}
+.fr-head i{color:#ff375f;margin-right:4px}.fr-head button{font-size:13px;font-weight:600;color:#0a84ff}
+.fr-rail{padding:0 12px}

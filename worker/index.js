@@ -4,6 +4,32 @@
 // only sends each file once, which saves most of its bandwidth. Everything else is passed straight to Render.
 const MEDIA = /^\/api\/(videoStream|tgImage|tgVideo|customEmoji|channelPhoto|badgeEmoji|founderEmoji)(\/|$)/;
 
+const TGDIRECT = /^\/api\/(tgImage|tgVideo)\/([A-Za-z0-9_-]{20,})$/;
+
+// Fetch a Telegram file straight from Telegram (needs the BOT_TOKEN secret on this Worker) so Render sends 0 bytes.
+// The file path lookup is cached ~50 min. Returns null on any problem so the caller can fall back to Render.
+async function tgDirect(env, kind, fileId, cache) {
+    try {
+        const pk = new Request('https://tgpath.internal/' + fileId);
+        let path;
+        const ph = await cache.match(pk);
+        if (ph) path = await ph.text();
+        else {
+            const j = await (await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/getFile?file_id=${encodeURIComponent(fileId)}`)).json();
+            if (!j.ok || !j.result || !j.result.file_path) return null;
+            path = j.result.file_path;
+            await cache.put(pk, new Response(path, { headers: { 'cache-control': 'public, max-age=3000' } }));
+        }
+        const up = await fetch(`https://api.telegram.org/file/bot${env.BOT_TOKEN}/${path}`);
+        if (!up.ok) return null;
+        const h = new Headers();
+        h.set('content-type', kind === 'tgImage' ? (/\.png$/i.test(path) ? 'image/png' : /\.webp$/i.test(path) ? 'image/webp' : 'image/jpeg') : 'video/mp4');
+        h.set('accept-ranges', 'bytes');
+        h.set('cache-control', kind === 'tgImage' ? 'public, max-age=31536000, immutable' : 'public, max-age=86400');
+        return new Response(up.body, { status: 200, headers: h });
+    } catch (e) { return null; }
+}
+
 export default {
     async fetch(request, env, ctx) {
         const url = new URL(request.url);
@@ -19,6 +45,15 @@ export default {
         const hit = await cache.match(request.headers.has('range') ? new Request(key, { headers: { range: request.headers.get('range') } }) : key);
         if (hit) return hit;
 
+        const td = env.BOT_TOKEN ? TGDIRECT.exec(url.pathname) : null;
+        if (td) {
+            const direct = await tgDirect(env, td[1], td[2], cache);
+            if (direct) {
+                await cache.put(key, direct.clone());
+                if (!request.headers.has('range')) return direct;
+                return (await cache.match(new Request(key, { headers: { range: request.headers.get('range') } }))) || direct;
+            }
+        }
         // miss: always pull the whole file from Render so the cache is complete, then answer (ranges are sliced by the cache)
         const origRes = await fetch(target, { headers: { accept: request.headers.get('accept') || '*/*' } });
         const cc = origRes.headers.get('cache-control') || '';

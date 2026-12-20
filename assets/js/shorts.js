@@ -280,7 +280,7 @@ function observeShorts() {
                 video.muted = shortsMuted;
                 video.play().catch(() => {});
                 let nx = entry.target.nextElementSibling;
-                for (let i = 0; i < 2 && nx; i++, nx = nx.nextElementSibling) { const nv = nx.querySelector('video'); if (nv) { rlLoad(nv); nv.preload = 'auto'; } }
+                if (nx) { const nv = nx.querySelector('video'); if (nv) { rlLoad(nv); nv.preload = 'metadata'; } }   // next reel: headers only, saves bandwidth
                 const pv = entry.target.previousElementSibling && entry.target.previousElementSibling.querySelector('video');
                 if (pv) pv.currentTime = 0;
                 rlSkipIfSlow(entry.target);

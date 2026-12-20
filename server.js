@@ -169,6 +169,23 @@ const stars = require('./stars').register({ app, supabase, validateTGData, isRea
 // third-party host at all, images are now stored the same way videos already are: as a
 // Telegram file_id (in the private storage channel for user uploads, or referenced directly
 // from the origin channel for channel posts), streamed on demand via /api/tgImage/:fileId.
+// Telegram gives 4 sizes (90/320/800/1280 px). ~800 px is plenty for a phone feed and ~3x lighter than the largest.
+function pickPhotoSize(sizes) {
+    const ok = sizes.find(x => (x.width || 0) >= 700);
+    return ok || sizes[sizes.length - 1];
+}
+// videos.thumb_url may not exist until sql/21_video_thumb.sql is run, so inserts retry without it
+let videoThumbCol = true;
+const videoThumbOf = (video) => (video && video.thumbnail && video.thumbnail.file_id) ? `/api/tgImage/${video.thumbnail.file_id}` : null;
+async function insertVideoRow(row, thumb) {
+    if (thumb && videoThumbCol) {
+        const r = await supabase.from('videos').insert([{ ...row, thumb_url: thumb }]).select().single();
+        if (!r.error) return r;
+        if (!/thumb_url/i.test(r.error.message || '')) return r;
+        videoThumbCol = false;
+    }
+    return supabase.from('videos').insert([row]).select().single();
+}
 function tgImageUrl(fileId) {
     return `/api/tgImage/${fileId}`;
 }
@@ -247,7 +264,7 @@ async function uploadImageToTelegram(base64Str) {
             lastUploadErr = "Telegram accepted the upload but returned no photo (is the file a valid image?).";
             return null;
         }
-        const fileId = sizes[sizes.length - 1].file_id; // largest resolution
+        const fileId = pickPhotoSize(sizes).file_id; // medium (~800px) keeps bandwidth low
         return tgImageUrl(fileId);
     } catch (e) {
         console.error("uploadImageToTelegram failed:", e.message || e);
@@ -652,7 +669,7 @@ function rtHtml(rt) {
     }
 }
 const rtPlain = (rt) => String(rtHtml(rt)).replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
-const photoUrlOf = (sizes) => (Array.isArray(sizes) && sizes.length) ? tgImageUrl(sizes[sizes.length - 1].file_id) : null;
+const photoUrlOf = (sizes) => (Array.isArray(sizes) && sizes.length) ? tgImageUrl(pickPhotoSize(sizes).file_id) : null;
 const capOf = (c) => c ? { x: rtHtml(c.text), c: c.credit ? rtHtml(c.credit) : '' } : null;
 
 function blockToApp(b, depth = 0) {
@@ -944,7 +961,7 @@ bot.on('channel_post', async (ctx) => {
                     console.warn(`Auto Sync: skipped video from ${channelId} — ${msg.video.file_size} bytes exceeds the ${MAX_VIDEO_BYTES} byte cap.`);
                     return;
                 }
-                const { data: insV } = await supabase.from('videos').insert([{
+                const { data: insV } = await insertVideoRow({
                     author_id: channelId,
                     author_name: msg.chat.title || 'Channel Post',
                     type: 'channel',
@@ -957,7 +974,7 @@ bot.on('channel_post', async (ctx) => {
                     likes_count: 0,
                     likes_users: [],
                     created_at: new Date().toISOString()
-                }]).select().single();
+                }, videoThumbOf(msg.video));
                 await enforceVideoCap();
                 if (insV) notifyAdminsChannelContent('video', insV.id, msg.chat.title, msg.caption);
                 return;
@@ -2449,7 +2466,8 @@ async function markFollowing(videos, initData) {
 
 async function enrichVideos(videos) {
     const list = await enrichAuthors(videos);
-    return stars.paywall(list.map(v => ({ ...v, stream_url: `/api/videoStream/${v.id}` })), 'video');
+    // free videos go straight to /api/tgVideo/<file_id> so the Cloudflare edge can cache/serve them without waking Render
+    return stars.paywall(list.map(v => ({ ...v, stream_url: (!v.price && v.file_id && v.file_id !== 'paid') ? `/api/tgVideo/${v.file_id}` : `/api/videoStream/${v.id}` })), 'video');
 }
 
 // Paginated Shorts feed
@@ -2602,7 +2620,7 @@ app.post('/api/createVideo', uploadGate, async (req, res) => {
 
         const asW = await resolvePostAs(tgUser, req.body.asChannel, authorName);
         if (asW.error) return res.status(403).json({ error: asW.error });
-        const { data: vIns, error } = await supabase.from('videos').insert([{
+        const { data: vIns, error } = await insertVideoRow({
             author_id: asW.id,
             author_name: asW.name,
             type: asW.type,
@@ -2615,7 +2633,7 @@ app.post('/api/createVideo', uploadGate, async (req, res) => {
             likes_count: 0,
             likes_users: [],
             created_at: new Date().toISOString()
-        }]).select('id').single();
+        }, videoThumbOf(sentMsg.video));
         if (error) throw error;
         if (pi.price) await stars.savePaidAssets('video', vIns.id, { file_id: fileId });
 
@@ -3154,7 +3172,7 @@ app.post('/api/admin/testStorage', requireAdminUser, requireAdminPassword, async
 });
 app.post('/api/admin/runCleanup', requireAdminUser, requireAdminPassword, async (req, res) => {
     const before = process.memoryUsage().rss;
-    channelMapCache.exp = 0; adsCache.exp = 0; storyCache.exp = 0; topReelsCache.exp = 0; indexHtmlCache = null;
+    channelMapCache.exp = 0; adsCache.exp = 0; storyCache.exp = 0; topReelsCache.exp = 0; feedReelsCache.exp = 0; indexHtmlCache = null;
     userMetaCache.clear(); userLevelCache.clear(); fileLinkCache.clear();
     await housekeeping();
     if (global.gc) global.gc();
@@ -3251,14 +3269,26 @@ async function getActiveStories() {
 }
 
 // Top Reels strip on the home feed: best recent reels, same list for everyone, cached for 2 minutes
+// Reels shown inside the home feed: a small cached pool of the newest free reels, the client slices it
+let feedReelsCache = { exp: 0, rows: [] };
+app.post('/api/feedReels', async (req, res) => {
+    try {
+        if (feedReelsCache.exp > Date.now()) return res.json(feedReelsCache.rows);
+        let r = await supabase.from('videos').select('id,author_name,likes_count,views,price,file_id,thumb_url,caption,created_at').or('price.is.null,price.eq.0').order('created_at', { ascending: false }).limit(36);
+        if (r.error) r = await supabase.from('videos').select('id,author_name,likes_count,views,price,file_id,caption,created_at').or('price.is.null,price.eq.0').order('created_at', { ascending: false }).limit(36);
+        const rows = (r.data || []).filter(v => v.file_id && v.file_id !== 'paid').map(v => ({ id: v.id, author_name: v.author_name, views: v.views || 0, likes: v.likes_count || 0, thumb: v.thumb_url || '', src: `/api/tgVideo/${v.file_id}`, caption: String(v.caption || '').slice(0, 60) }));
+        feedReelsCache = { exp: Date.now() + 60000, rows };
+        res.json(rows);
+    } catch (e) { res.json([]); }
+});
 let topReelsCache = { exp: 0, rows: [] };
 app.post('/api/topReels', async (req, res) => {
     try {
         if (topReelsCache.exp > Date.now()) return res.json(topReelsCache.rows);
         const since = new Date(Date.now() - 14 * 86400000).toISOString();
-        const cols = 'id,author_id,author_name,type,likes_count,views,price,created_at';
+        const cols = 'id,author_id,author_name,type,likes_count,views,price,created_at,file_id,thumb_url';
         let { data, error } = await supabase.from('videos').select(cols).gte('created_at', since).order('created_at', { ascending: false }).limit(120);
-        if (error) ({ data, error } = await supabase.from('videos').select('id,author_id,author_name,type,likes_count,price,created_at').order('created_at', { ascending: false }).limit(60));
+        if (error) ({ data, error } = await supabase.from('videos').select('id,author_id,author_name,type,likes_count,price,created_at,file_id').order('created_at', { ascending: false }).limit(60));
         if (error) throw error;
         let rows = data || [];
         if (rows.length < 4) {   // young app: fall back to all-time best
@@ -3267,7 +3297,7 @@ app.post('/api/topReels', async (req, res) => {
         }
         const score = (v) => (v.views || 0) + (v.likes_count || 0) * 8;
         const top = rows.sort((a, b) => score(b) - score(a)).slice(0, 10);
-        const list = (await enrichAuthors(top)).map(v => ({ id: v.id, author_name: v.author_name, author_photo: v.author_photo || v.photo || '', views: v.views || 0, likes: v.likes_count || 0, paid: v.price > 0 }));
+        const list = (await enrichAuthors(top)).map(v => ({ id: v.id, author_name: v.author_name, author_photo: v.author_photo || v.photo || '', views: v.views || 0, likes: v.likes_count || 0, paid: v.price > 0, thumb: v.thumb_url || '', src: (!v.price && v.file_id && v.file_id !== 'paid') ? `/api/tgVideo/${v.file_id}` : `/api/videoStream/${v.id}` }));
         topReelsCache = { exp: Date.now() + 120000, rows: list };
         res.json(list);
     } catch (e) { console.error('topReels:', e.message || e); res.json([]); }
