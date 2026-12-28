@@ -3511,7 +3511,16 @@ app.post('/api/admin/sendWeeklyReports', requireAdminUser, requireAdminPassword,
 });
 
 // Lightweight health check (also what the self-ping below hits)
-app.get('/healthz', (req, res) => res.type('text').send('ok'));
+app.get('/healthz', async (req, res) => {
+    if (!req.query.deep) return res.type('text').send('ok');
+    // deep check: the database must answer too, otherwise the app would reload into a broken state
+    try {
+        const t = new Promise((_, rej) => setTimeout(() => rej(new Error('db timeout')), 4000));
+        const { error } = await Promise.race([supabase.from('app_settings').select('key').limit(1), t]);
+        if (error) throw error;
+        res.type('text').send('ok');
+    } catch (e) { res.status(503).type('text').send('db down'); }
+});
 
 app.use('/assets', express.static(path.join(__dirname, 'assets'), {
     maxAge: '365d',

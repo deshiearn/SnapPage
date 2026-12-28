@@ -39,6 +39,8 @@ fs.writeFileSync(path.join(out, '_headers'), `/assets/*
 `);
 // Pages Functions only for cached media; everything else is plain static (unlimited free requests)
 fs.writeFileSync(path.join(out, '_routes.json'), JSON.stringify({ version: 1, include: ['videoStream', 'tgImage', 'tgVideo', 'customEmoji', 'channelPhoto', 'badgeEmoji', 'founderEmoji'].map(n => `/api/${n}/*`), exclude: [] }));
+// /admin lives on the backend (needs the Render server + Telegram data) -> redirect, query string is kept
+fs.writeFileSync(path.join(out, '_redirects'), `/admin ${API}/admin 302\n/admin/ ${API}/admin 302\n`);
 const left = [];
 (function scan(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) scan(p); else if (/\.(js|html)$/.test(e.name)) { const t = fs.readFileSync(p, 'utf8'); (t.match(/(["'`(])\/api\/(?!(?:videoStream|tgImage|tgVideo|customEmoji|channelPhoto|badgeEmoji|founderEmoji)\b)/g) || []).length && left.push(p); } } })(out);
 console.log(`Pages build ok -> dist (API: ${API}, version ${ver})` + (left.length ? `\nWARNING relative /api left in: ${left.join(', ')}` : ''));
