@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="color-scheme" content="light dark">
     <title>SnapPages</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png">
+    <link rel="apple-touch-icon" href="/assets/img/icon-192.png">
+    <meta name="theme-color" content="#2f6bff">
 
     <!-- Telegram SDK must run first (core.js reads window.Telegram.WebApp) -->
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
@@ -20,6 +23,11 @@
     <link rel="preload" as="image" href="https://imghippo.nexpoint.click/7442919516/BQACAgUAAyEFAATk6e-_AAIR9GrIhAYAASHWyGztF1MrtZ-UuAroygAC9SIAAnE4QVYGw_dDFa2kqj0E.webp">
 </head>
 <body class="bg-gray-100 text-gray-900 pb-20 font-sans transition-colors">
+    <!-- Brand splash: fades out as soon as the app has started -->
+    <div id="appSplash" aria-hidden="true"><img src="/assets/img/logo.svg" width="96" height="96" alt=""></div>
+    <style>#appSplash{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:var(--app-bg,#fff);transition:opacity .35s ease}#appSplash img{border-radius:50%;box-shadow:0 14px 40px rgba(47,107,255,.35);animation:spPulse 1.2s ease-in-out infinite}#appSplash.out{opacity:0;pointer-events:none}@keyframes spPulse{50%{transform:scale(1.07)}}@media(prefers-color-scheme:dark){#appSplash{background:#000}}</style>
+    <script>(function(){var s=document.getElementById('appSplash'),t0=Date.now();function hide(){if(!s)return;s.classList.add('out');setTimeout(function(){s&&s.remove()},400);s=null}window.hideSplash=hide;window.addEventListener('load',function(){setTimeout(hide,Math.max(250,700-(Date.now()-t0)))});setTimeout(hide,3500)})()</script>
+
 
     <!-- APP LOADING SCREEN — shown until auth + the first page of the feed are ready -->
     <div id="appLoadingScreen" class="fixed inset-0 bg-white z-[200] flex flex-col items-center justify-center gap-4">
@@ -159,7 +167,7 @@
                 <button onclick="openLegal('privacy')" class="tgme-row"><span class="tg-ic" style="background:#0ea5e9"><i class="fas fa-shield-alt"></i></span><span class="tgme-label" data-i18n="privacy">Privacy Policy</span><i class="fas fa-chevron-right tgme-chev"></i></button>
                 <button onclick="openLegal('terms')" class="tgme-row"><span class="tg-ic" style="background:#f59e0b"><i class="fas fa-file-alt"></i></span><span class="tgme-label" data-i18n="terms">Terms of Use</span><i class="fas fa-chevron-right tgme-chev"></i></button>
             </div>
-            <p class="text-center text-[11px] text-gray-400 pb-28 pt-2">SnapPagesBot · Version <span id="appVersion">__VER__</span></p>
+            <p class="text-center text-[11px] text-gray-400 pb-28 pt-2"><img src="/assets/img/logo.svg" width="28" height="28" alt="" style="margin:0 auto 4px;display:block" loading="lazy">SnapPagesBot · Version <span id="appVersion">__VER__</span></p>
         </div>
     </main>
 
