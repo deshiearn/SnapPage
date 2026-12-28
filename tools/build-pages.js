@@ -37,6 +37,8 @@ fs.writeFileSync(path.join(out, '_headers'), `/assets/*
 /
   Cache-Control: no-cache
 `);
+// Pages Functions only for cached media; everything else is plain static (unlimited free requests)
+fs.writeFileSync(path.join(out, '_routes.json'), JSON.stringify({ version: 1, include: ['videoStream', 'tgImage', 'tgVideo', 'customEmoji', 'channelPhoto', 'badgeEmoji', 'founderEmoji'].map(n => `/api/${n}/*`), exclude: [] }));
 const left = [];
 (function scan(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) scan(p); else if (/\.(js|html)$/.test(e.name)) { const t = fs.readFileSync(p, 'utf8'); (t.match(/(["'`(])\/api\/(?!(?:videoStream|tgImage|tgVideo|customEmoji|channelPhoto|badgeEmoji|founderEmoji)\b)/g) || []).length && left.push(p); } } })(out);
 console.log(`Pages build ok -> dist (API: ${API}, version ${ver})` + (left.length ? `\nWARNING relative /api left in: ${left.join(', ')}` : ''));

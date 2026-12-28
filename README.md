@@ -250,6 +250,9 @@ Render keeps the **API + bot + /admin**. Cloudflare serves the static app and an
 - `tools/build-pages.js` points every non-media `/api/...` call at Render and leaves media URLs same-origin for the worker.
 - BotFather → /myapps → set the Web App URL to the workers.dev address. Mini Ads rewards still call the Render `/mads-reward`.
 
+#### Cloudflare **Pages** instead of Worker
+Pages project settings: Framework **None**, Build command `node tools/build-pages.js`, Output directory `dist`, Root blank. `functions/api/[[path]].js` reuses `worker/index.js`, and `dist/_routes.json` limits Functions to media paths (`/api/tgImage|tgVideo|videoStream|customEmoji|channelPhoto|badgeEmoji|founderEmoji/*`), so the app files stay unlimited-free. Add `BOT_TOKEN` as a **Secret** in Pages → Settings → Variables and Secrets (Production) and optionally `API_ORIGIN` (Render URL). Set the BotFather Web App URL to the `*.pages.dev` address. Don't run two copies (Worker + Pages) against the same Render backend unless needed.
+
 ### Server-down screen
 `assets/js/maint.js` also watches API calls: if the backend (Render) is unreachable or answers 502/503/504 twice within 15 s, a full-screen **Server is down** page appears (Retry now + Support). It polls `/healthz` every 5 s and reloads the app automatically when the server is back. Media (videos/images) failures are ignored, and the existing admin Maintenance page still works as before.
 After 3 failed reconnect attempts the Server-down screen also shows a colourful offline dino-runner (`assets/js/dino.js`): day→sunset→night sky, parallax hills, dust, synthesized sound effects (mute button), best score saved on the device.
