@@ -13,6 +13,14 @@ const app = express();
 try { app.use(require('compression')()); } catch (e) { console.warn('compression not installed — responses will be uncompressed'); }
 
 app.use(cors());
+// Smaller JSON: drop null fields from list responses (a client reading a missing field gets undefined, same falsy as null)
+const SLIM = new Set(['/api/getPosts', '/api/getShorts', '/api/topReels', '/api/feedReels', '/api/getComments']);
+app.use((req, res, next) => {
+    if (!SLIM.has(req.path)) return next();
+    const orig = res.json.bind(res);
+    res.json = (body) => orig(Array.isArray(body) && body.length > 1 ? body.map(o => { if (!o || typeof o !== 'object') return o; const r = {}; for (const k in o) if (o[k] !== null) r[k] = o[k]; return r; }) : body);
+    next();
+});
 // 28 MB covers the biggest legal upload (18 MB video as base64) without letting one request eat the 512 MB of free-tier RAM
 app.use(express.json({ limit: '28mb' }));
 app.use(express.urlencoded({ limit: '2mb', extended: true }));
@@ -32,6 +40,7 @@ app.use((req, res, next) => {
     });
     next();
 });
+const usage = require('./usage'); usage.attach(app);
 // At most 3 big uploads at once, so a burst can't push the 512 MB instance out of memory
 let uploadsInFlight = 0;
 function uploadGate(req, res, next) {
@@ -160,6 +169,7 @@ const starsSchemaErr = (e) => /price|preview_url|paid_assets|star_|stars_|unlock
 require('./admin2').register({ app, supabase, requireAdminUser, requireAdminPassword, fetchUsersWithChannels });
 require('./mads').register({ app, supabase, requireAdminUser, requireAdminPassword });
 require('./monetize').register({ app, supabase, validateTGData, isRealTgId, requireAdminUser, requireAdminPassword, bot, getLevelData });
+require('./usage').routes({ app, supabase, requireAdminUser, requireAdminPassword });
 require('./chat').register({ app, supabase, validateTGData, isRealTgId, bot, requireAdminUser, requireAdminPassword });
 const stars = require('./stars').register({ app, supabase, validateTGData, isRealTgId, requireAdminUser, requireAdminPassword, bot, getUserMetaBatch });
 

@@ -264,3 +264,9 @@ Dino game performance: all art is pre-rendered once into off-screen sprites/laye
 - Realtime uses **long polling** (`/api/chat/poll`, one request per user held ~25 s, only while the chat screen is open), so it needs no websockets and works on Render/Cloudflare free plans. Offline users get one Telegram ping per conversation per 30 min. DMs older than 60 days are pruned.
 - **Random Chat**: in-memory matching queue, anonymous nicknames, messages never stored. Both users can tap *Add friend* to reveal profiles and open a normal DM. Report → blocks the user and saves the last 20 messages in `chat_reports`.
 - Admin → Stars → *Chat & Random Chat*: switch Chat / Random Chat on or off, see live counts and latest reports. Limits: 20 DMs/min, 30 random msgs/min, 1000 chars per message.
+
+## Usage & capacity (free plans)
+- Admin → System → **Free-plan usage**: users today, requests, MB sent by Render, MB of media, a 30-day Render bandwidth bar (5 GB/mo) and an estimate of Cloudflare media calls (100k/day), plus "free bandwidth lasts for ~N users/day". Counters are saved every 5 min in `app_settings` (`usage_YYYY-MM-DD`), no SQL needed.
+- List endpoints (`getPosts`, `getShorts`, `topReels`, `feedReels`, `getComments`) drop `null` fields to shrink JSON.
+- Brand: `assets/brand/` (logo files), app uses `assets/img/` (favicon, apple-touch icon, splash).
+- Rough estimate: ~500 daily users fit all free plans (≈2 GB/month on Render with media served by Cloudflare). Around 1,500–2,000 daily users the Render 5 GB limit is the first to hit → Render Starter ($7/mo).
