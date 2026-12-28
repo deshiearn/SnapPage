@@ -41,7 +41,7 @@
         try {
             const c = new AbortController(); const t = setTimeout(() => c.abort(), 8000);
             const r = await origFetch(base + '/healthz?deep=1&_=' + Date.now(), { cache: 'no-store', signal: c.signal }); clearTimeout(t);
-            if (r.ok) { if (st) st.textContent = 'Back online! Opening…'; clearInterval(pollTimer); setTimeout(() => { // never reload in a loop: after 3 reloads in 2 minutes just wait and retry later
+            if (r.ok && (await r.text()).trim() === 'ok') { if (st) st.textContent = 'Back online! Opening…'; clearInterval(pollTimer); setTimeout(() => { // never reload in a loop: after 3 reloads in 2 minutes just wait and retry later
                 let n = 0; try { const a = JSON.parse(sessionStorage.getItem('sdReloads') || '[]').filter(t => Date.now() - t < 120000); n = a.length; a.push(Date.now()); sessionStorage.setItem('sdReloads', JSON.stringify(a)); } catch (e) {}
                 if (n >= 3) { if (st) st.textContent = 'Server is unstable, retrying…'; pollTimer = setInterval(poll, 15000); return; }
                 location.reload();
@@ -58,6 +58,7 @@
         try { r = await mtFetch.apply(null, arguments); }
         catch (e) { if (isApi(u) && navigator.onLine !== false) markFail(u); throw e; }
         if (isApi(u) && [502, 503, 504, 521, 522, 523, 530].includes(r.status) && !r.headers.get('X-Maintenance')) markFail(u);
+        else if (isApi(u) && r.ok && /text\/html/i.test(r.headers.get('content-type') || '')) markFail(u);   // a hosting 'suspended' page answered instead of our API
         else if (isApi(u) && r.ok) { fails = 0; }
         return r;
     };
