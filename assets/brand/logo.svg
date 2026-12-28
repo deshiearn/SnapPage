@@ -1,21 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a84ff"/><stop offset=".55" stop-color="#5e5ce6"/><stop offset="1" stop-color="#bf5af2"/></linearGradient>
-    <linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e4e8ff"/></linearGradient>
-    <radialGradient id="gl" cx=".25" cy=".15" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-    <filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#1b1470" flood-opacity=".35"/></filter>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4db8ff"/><stop offset="1" stop-color="#1273ea"/></linearGradient>
+    <linearGradient id="hr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6b8b"/><stop offset="1" stop-color="#ff375f"/></linearGradient>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#0a3d91" flood-opacity=".35"/></filter>
   </defs>
-  <rect width="512" height="512" rx="115" fill="url(#bg)"/>
-  <rect width="512" height="512" rx="115" fill="url(#gl)"/>
-  <!-- back page -->
-  <rect x="150" y="104" width="214" height="290" rx="40" fill="#fff" opacity=".35" transform="rotate(-9 257 249)"/>
-  <!-- front page with folded corner -->
+  <circle cx="256" cy="256" r="256" fill="url(#bg)"/>
+  <!-- chat bubble -->
   <g filter="url(#sh)">
-    <path d="M178 118h116l62 62v176a38 38 0 0 1-38 38H178a38 38 0 0 1-38-38V156a38 38 0 0 1 38-38z" fill="url(#pg)"/>
-    <path d="M294 118l62 62h-36a26 26 0 0 1-26-26z" fill="#c9cffa"/>
+    <path d="M256 112c-84 0-148 54-148 124 0 40 21 74 54 97-2 24-12 45-27 62 31-3 58-15 80-33 12 3 25 4 41 4 84 0 148-54 148-124S340 112 256 112z" fill="#fff"/>
   </g>
-  <!-- snap spark / play wedge -->
-  <path d="M214 232c0-12 13-19 23-13l78 46c10 6 10 20 0 26l-78 46c-10 6-23-1-23-13z" fill="url(#bg)"/>
-  <circle cx="358" cy="388" r="26" fill="#ffd60a"/>
-  <path d="M358 372l4.5 11.5L374 388l-11.5 4.5L358 404l-4.5-11.5L342 388l11.5-4.5z" fill="#fff"/>
+  <!-- feed heart -->
+  <path d="M256 296c-40-27-62-47-62-72 0-19 14-33 32-33 13 0 24 7 30 18 6-11 17-18 30-18 18 0 32 14 32 33 0 25-22 45-62 72z" fill="url(#hr)"/>
+  <!-- little feed lines -->
+  <rect x="186" y="318" width="140" height="12" rx="6" fill="#1273ea" opacity=".25"/>
 </svg>
