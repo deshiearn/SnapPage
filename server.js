@@ -3539,6 +3539,7 @@ let adminHtmlCache = null;
 app.get('/api/botId', (req, res) => { res.set('Cache-Control', 'public, max-age=86400').json({ id: String(process.env.BOT_TOKEN || '').split(':')[0] }); });
 
 app.get('/admin', (req, res) => {
+    res.set('X-Robots-Tag', 'noindex, nofollow');
     if (!adminHtmlCache) adminHtmlCache = fs.readFileSync(path.join(__dirname, 'indexadmin.html'), 'utf8').replace(/__V__/g, ASSET_VERSION);
     res.set('Cache-Control', 'no-cache').type('html').send(adminHtmlCache);
 });
