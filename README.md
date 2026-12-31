@@ -289,3 +289,7 @@ Admin → System → **Maintenance sectors**: switch Posts, Reels, Stories, Comm
 - Every post / video / profile opens a Share sheet: **Telegram** (Mini App link), **Web Browser** (`https://<site>/?startapp=post_ID`) and **Copy link**.
 - In a normal browser the top banner is **Login With Telegram** (also in Me tab). The server verifies the Telegram widget hash (`/api/tgLogin`) and returns a signed 30-day web token.
 - One-time setup: BotFather → `/setdomain` → `SnapPagesBot` → `snappages.pages.dev`.
+
+## Pages & Blogs
+- Premium members: Me → **Create Pages** (name, about, photo, up to 3 social links) and publish articles. Everyone reads them in Home → **Blogs** tab or via a page share link (`startapp=page_ID`).
+- Links must be `https://`; text is always escaped. Can be switched off from Admin → Maintenance sectors ("Pages & Blogs"). Needs `sql/23_pages.sql`.

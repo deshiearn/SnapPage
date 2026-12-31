@@ -188,6 +188,7 @@ require('./admin2').register({ app, supabase, requireAdminUser, requireAdminPass
 require('./mads').register({ app, supabase, requireAdminUser, requireAdminPassword });
 require('./monetize').register({ app, supabase, validateTGData, isRealTgId, requireAdminUser, requireAdminPassword, bot, getLevelData });
 const premium = require('./premium').register({ app, supabase, validateTGData, isRealTgId, bot, requireAdminUser, requireAdminPassword });
+require('./pages').register({ app, supabase, validateTGData, isRealTgId });
 const features = require('./features').register({ app, supabase, validateTGData });
 require('./features').routes({ app, supabase, requireAdminUser, requireAdminPassword, features });
 require('./usage').routes({ app, supabase, requireAdminUser, requireAdminPassword });

@@ -2,7 +2,7 @@
 // ================= Feature switches: a switched-off part shows a maintenance card in its place =================
 (function () {
     const OFF = new Set(); let MSG = '';
-    const LABEL = { posts: 'Posts & Feed', reels: 'Reels', stories: 'Stories', comments: 'Comments', search: 'Search', wallet: 'Wallet', earn: 'Monetization', ads: 'Ads', chat: 'Chats', random: 'Random Chat' };
+    const LABEL = { posts: 'Posts & Feed', reels: 'Reels', stories: 'Stories', comments: 'Comments', search: 'Search', wallet: 'Wallet', earn: 'Monetization', ads: 'Ads', pages: 'Pages & Blogs', chat: 'Chats', random: 'Random Chat' };
     const card = (k, msg) => `<div class="fo-card"><div class="fo-ic"><i class="fas fa-screwdriver-wrench"></i></div><h3>${LABEL[k] || 'This part'} is under maintenance</h3><p>${(msg || MSG || 'We are improving this part of SnapPages. Please come back in a little while.').replace(/[<>&]/g, '')}</p></div>`;
     const sheet = (k, msg) => {
         let o = document.getElementById('foSheet');

@@ -83,6 +83,8 @@ async function handleSharedDeepLink() {
         if (sp === 'notifications') { openNotifs(); return; }
         if (sp.startsWith('video_')) {
             await openShortById(sp.replace('video_', ''));
+        } else if (sp.startsWith('page_')) {
+            if (window.openPage) openPage(parseInt(sp.replace('page_', '')));
         } else if (sp.startsWith('profile_')) {
             openProfile(sp.replace('profile_', ''));
         } else if (sp.startsWith('post_')) {

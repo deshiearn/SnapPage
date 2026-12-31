@@ -11,6 +11,7 @@ const FEATURES = {
     wallet:  { label: 'Wallet & Stars',      prefixes: ['/api/stars/wallet', '/api/stars/unlock', '/api/stars/tip', '/api/stars/payout', '/api/stars/createDeposit', '/api/stars/checkDeposit'] },
     earn:    { label: 'Monetization & Earn', prefixes: ['/api/monet/'] },
     ads:     { label: 'Ads',                 paths: ['/api/getAds', '/api/adEvent'] },
+    pages:   { label: 'Pages & Blogs',       prefixes: ['/api/pages/'] },
     chat:    { label: 'Chat (DM)',           setting: 'chat_on' },
     random:  { label: 'Random Chat',         setting: 'random_on' },
 };
