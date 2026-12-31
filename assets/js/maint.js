@@ -30,6 +30,11 @@
         if (++fails < 2) return;                           // one hiccup is not an outage
         try { base = new URL(u, location.href).origin; } catch (e) { base = ''; }
         down = true; tries = 0;
+        // The founder is never locked out: no full-screen block, just a small banner (display only, grants no access)
+        try { const me = window.Telegram && Telegram.WebApp && Telegram.WebApp.initDataUnsafe && Telegram.WebApp.initDataUnsafe.user; if (me && String(me.id) === (window.FOUNDER_ID || '7767338426')) {
+            const l = document.getElementById('appLoadingScreen'); if (l) l.classList.add('hidden');
+            if (!document.getElementById('sdFounderBar')) { const b = document.createElement('div'); b.id = 'sdFounderBar'; b.textContent = 'Server is down – limited mode (founder)'; b.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top,0px) + 6px);left:50%;transform:translateX(-50%);z-index:9998;background:#ff3b30;color:#fff;font:700 12px sans-serif;padding:6px 12px;border-radius:99px;box-shadow:0 4px 14px rgba(0,0,0,.25)'; document.body.appendChild(b); }
+            down = false; firstFail = 0; fails = 0; return; } } catch (e) {}
         const o = document.getElementById('serverDownOverlay'); if (!o) return;
         o.classList.remove('hidden');
         const l = document.getElementById('appLoadingScreen'); if (l) l.classList.add('hidden');
