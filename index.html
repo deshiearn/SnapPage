@@ -78,8 +78,8 @@
 
     <!-- Browser-only banner: shown when the app is opened outside Telegram -->
     <div id="guestBanner" class="hidden guest-banner">
-        <span class="text-[12px] font-semibold leading-snug">Use Telegram to access all features</span>
-        <button onclick="openInTelegram()" class="guest-banner-btn"><i class="fas fa-paper-plane"></i> Open Telegram</button>
+        <span class="text-[12px] font-semibold leading-snug">Log in to post, chat &amp; earn</span>
+        <button onclick="loginWithTelegram()" class="guest-banner-btn"><i class="fas fa-user"></i> Login With Telegram</button>
     </div>
 
     <!-- Header (No SnapPages Text, dynamic safe spacing) -->
@@ -166,6 +166,8 @@
 
         <div class="tgme-body">
             <div class="tgme-group">
+                <button id="tgLoginRow" onclick="loginWithTelegram()" class="tgme-row hidden"><span class="tg-ic" style="background:#0a84ff"><i class="fas fa-user"></i></span><span class="tgme-label">Login With Telegram</span><i class="fas fa-chevron-right tgme-chev"></i></button>
+                <button id="tgLogoutRow" onclick="logoutWeb()" class="tgme-row hidden"><span class="tg-ic" style="background:#6b7280"><i class="fas fa-xmark"></i></span><span class="tgme-label">Log out</span><i class="fas fa-chevron-right tgme-chev"></i></button>
                 <button onclick="openMyProfile()" class="tgme-row"><span class="tg-ic" style="background:#ef476f"><i class="fas fa-user"></i></span><span class="tgme-label">My Profile</span><i class="fas fa-chevron-right tgme-chev"></i></button>
             </div>
 
@@ -657,6 +659,7 @@
     <script src="/assets/js/chat.js?v=__V__" defer></script>
     <script src="/assets/js/features.js?v=__V__" defer></script>
     <script src="/assets/js/premium.js?v=__V__" defer></script>
+    <script src="/assets/js/share.js?v=__V__" defer></script>
     <meta name="mads-bot" content="__BOT_ID__">
     <script src="/assets/js/notifs.js?v=__V__" defer></script>
     <script src="/assets/js/boot.js?v=__V__" defer></script>

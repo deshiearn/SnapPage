@@ -109,7 +109,27 @@ const guestSig = (id) => crypto.createHmac('sha256', 'SnapGuest' + (process.env.
 const makeGuestToken = () => { const id = 'g' + crypto.randomBytes(6).toString('hex'); return `guest.${id}.${guestSig(id)}`; };
 const isRealTgId = (id) => /^\d+$/.test(String(id));
 
+// ---- "Login With Telegram" (browser): widget data is verified once, then a signed 30-day web token stands in for initData ----
+const webSig = (b) => crypto.createHmac('sha256', 'SnapWeb' + (process.env.BOT_TOKEN || '')).update(b).digest('hex').slice(0, 40);
+const makeWebToken = (u) => { const b = Buffer.from(JSON.stringify({ id: String(u.id), first_name: u.first_name || '', last_name: u.last_name || '', username: u.username || '', photo_url: u.photo_url || '', exp: Date.now() + 30 * 86400000 })).toString('base64url'); return `web.${b}.${webSig(b)}`; };
+function verifyWidgetLogin(d) {
+    try {
+        if (!d || !d.hash || !d.id || !d.auth_date) return null;
+        const check = Object.keys(d).filter(k => k !== 'hash').sort().map(k => `${k}=${d[k]}`).join('\n');
+        const secret = crypto.createHash('sha256').update(process.env.BOT_TOKEN).digest();
+        const calc = crypto.createHmac('sha256', secret).update(check).digest('hex');
+        const a = Buffer.from(calc), b = Buffer.from(String(d.hash));
+        if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+        if (Date.now() / 1000 - Number(d.auth_date) > 86400) return null;
+        return d;
+    } catch (e) { return null; }
+}
 const validateTGData = (initData) => {
+    if (typeof initData === 'string' && initData.startsWith('web.')) {
+        const [, b, sig] = initData.split('.');
+        if (!b || !sig || sig !== webSig(b)) return null;
+        try { const u = JSON.parse(Buffer.from(b, 'base64url').toString()); if (!u.id || u.exp < Date.now()) return null; delete u.exp; return u; } catch (e) { return null; }
+    }
     if (typeof initData === 'string' && initData.startsWith('guest.')) {
         const [, id, sig] = initData.split('.');
         if (!id || !sig || sig !== guestSig(id)) return null;
@@ -1135,6 +1155,11 @@ app.get('/api/appStatus', async (req, res) => {
 
 // Browser visitors get a throw-away guest account (rate-limited per IP to protect the free tier)
 const guestLog = new Map();
+app.post('/api/tgLogin', (req, res) => {
+    const u = verifyWidgetLogin(req.body || {});
+    if (!u) return res.status(403).json({ error: 'Telegram login could not be verified' });
+    res.json({ token: makeWebToken(u) });
+});
 app.post('/api/guestInit', (req, res) => {
     const ip = String(req.headers['x-forwarded-for'] || req.ip || '').split(',')[0].trim();
     const now = Date.now();

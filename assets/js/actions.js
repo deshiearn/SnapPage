@@ -57,7 +57,7 @@ window.openPostOptions = async (postId, authorId, postType) => {
         }
     }
 
-    const copyBtn = `<button onclick="copyContentLink('post', '${postId}')" class="opt-item opt-blue"><span class="opt-icon"><i class="fas fa-link"></i></span><span>Copy Link<small>Share it anywhere</small></span><i class="fas fa-chevron-right opt-chev"></i></button>`;
+    const copyBtn = `<button onclick="copyContentLink('post', '${postId}')" class="opt-item opt-blue"><span class="opt-icon"><i class="fas fa-link"></i></span><span>Share / Copy Link<small>Share it anywhere</small></span><i class="fas fa-chevron-right opt-chev"></i></button>`;
     if (isMine) {
         content.innerHTML = copyBtn + `
             <button onclick="triggerEditPost('${postId}')" class="opt-item opt-blue"><span class="opt-icon"><i class="fas fa-pen"></i></span><span>Edit Post<small>Change caption or images</small></span><i class="fas fa-chevron-right opt-chev"></i></button>
