@@ -2,6 +2,7 @@
 // Load Posts Feed with Pagination and Infinite Scroll (10 posts at a time)
 let feedLoaded = [], feedCursor = null;   // ranked-feed pagination state (see /api/getPosts)
 async function loadPosts(page = 1, clearFeed = true) {
+    if (feedMode === 'blogs') return window.loadBlogs && window.loadBlogs(clearFeed);
     if (isLoadingFeed) return;
     isLoadingFeed = true;
 
@@ -161,6 +162,7 @@ window.setFeedMode = (mode) => {
     document.getElementById('feedTabAll').classList.toggle('active', mode === 'all');
     document.getElementById('feedTabFollowing').classList.toggle('active', mode === 'following');
     document.getElementById('feedTabPremium').classList.toggle('active', mode === 'premium');
+    document.getElementById('feedTabBlogs').classList.toggle('active', mode === 'blogs');
     try { tg.HapticFeedback.selectionChanged(); } catch (e) {}
     loadPosts(1, true);
 };

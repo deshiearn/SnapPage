@@ -110,6 +110,7 @@
             <button id="feedTabAll" onclick="setFeedMode('all')" class="feed-chip active" data-i18n="for_you">For You</button>
             <button id="feedTabFollowing" onclick="setFeedMode('following')" class="feed-chip" data-i18n="following">Following</button>
             <button id="feedTabPremium" onclick="setFeedMode('premium')" class="feed-chip sx-chip"><svg class="sx-star"><use href="#sxStar"/></svg> Premium</button>
+            <button id="feedTabBlogs" onclick="setFeedMode('blogs')" class="feed-chip"><i class="fas fa-newspaper"></i> Blogs</button>
         </div>
         <div id="feed" class="space-y-4">
             <div class="text-center text-gray-400 py-10">
@@ -175,6 +176,7 @@
                 <button onclick="openModal('channelModal')" class="tgme-row"><span class="tg-ic" style="background:#8b5cf6"><i class="fas fa-robot"></i></span><span class="tgme-label" data-i18n="channels">My Channels</span><i class="fas fa-chevron-right tgme-chev"></i></button>
                 <button onclick="if(window.openWallet)openWallet();else tg.showAlert('Stars did not load. Fully close and reopen the app.')" class="tgme-row"><span class="tg-ic" style="background:linear-gradient(135deg,#ffcf3f,#ff9f0a)"><svg class="sx-star" style="color:#fff"><use href="#sxStar"/></svg></span><span class="tgme-label">My Stars</span><span class="tgi-val" id="meStarsVal">&nbsp;</span><i class="fas fa-chevron-right tgme-chev"></i></button>
                 <button onclick="openMonet()" class="tgme-row"><span class="tg-ic" style="background:linear-gradient(135deg,#34c759,#0a84ff)"><i class="fas fa-sack-dollar"></i></span><span class="tgme-label">Monetization &amp; Earn</span><span class="tgi-val" id="meMonetVal">&nbsp;</span><i class="fas fa-chevron-right tgme-chev"></i></button>
+                <button onclick="openMyPage()" class="tgme-row"><span class="tg-ic" style="background:linear-gradient(135deg,#f97316,#ef4444)"><i class="fas fa-newspaper"></i></span><span class="tgme-label">Create Pages</span><i class="fas fa-chevron-right tgme-chev"></i></button>
                 <button onclick="openPremium()" class="tgme-row"><span class="tg-ic" style="background:linear-gradient(135deg,#a855f7,#0a84ff)"><i class="fas fa-crown"></i></span><span class="tgme-label">SnapPages Premium</span><i class="fas fa-chevron-right tgme-chev"></i></button>
                 <button onclick="openReferSheet()" class="tgme-row"><span class="tg-ic" style="background:#22c55e"><i class="fas fa-gift"></i></span><span class="tgme-label" data-i18n="invite">Invite Friends</span><i class="fas fa-chevron-right tgme-chev"></i></button>
                 <button id="adminPanelBtn" onclick="goToAdminPanel()" class="tgme-row hidden"><span class="tg-ic" style="background:#ef4444"><i class="fas fa-user-shield"></i></span><span class="tgme-label">Admin Panel</span><i class="fas fa-chevron-right tgme-chev"></i></button>
@@ -660,6 +662,7 @@
     <script src="/assets/js/features.js?v=__V__" defer></script>
     <script src="/assets/js/premium.js?v=__V__" defer></script>
     <script src="/assets/js/share.js?v=__V__" defer></script>
+    <script src="/assets/js/pages.js?v=__V__" defer></script>
     <meta name="mads-bot" content="__BOT_ID__">
     <script src="/assets/js/notifs.js?v=__V__" defer></script>
     <script src="/assets/js/boot.js?v=__V__" defer></script>

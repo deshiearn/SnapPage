@@ -2,7 +2,7 @@
 // ================= Share sheet: Telegram · Web Browser · Copy link =================
 (function () {
     const BOT = 'https://t.me/SnapPagesBot/app';
-    const TEXT = { post: 'Check out this post on SnapPages!', video: 'Check out this Short on SnapPages!', profile: 'Follow me on SnapPages' };
+    const TEXT = { post: 'Check out this post on SnapPages!', video: 'Check out this Short on SnapPages!', profile: 'Follow me on SnapPages', page: 'Read this page on SnapPages' };
     const tgLink = (k, id) => `${BOT}?startapp=${k}_${id}${refSuffix()}`;                    // opens the Mini App inside Telegram
     const webLink = (k, id) => `${location.origin}/?startapp=${k}_${id}${refSuffix()}`;       // opens the web version in any browser
     const copy = (text, msg) => {
