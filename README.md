@@ -270,3 +270,8 @@ Dino game performance: all art is pre-rendered once into off-screen sprites/laye
 - List endpoints (`getPosts`, `getShorts`, `topReels`, `feedReels`, `getComments`) drop `null` fields to shrink JSON.
 - Brand: `assets/brand/` (logo files), app uses `assets/img/` (favicon, apple-touch icon, splash).
 - Rough estimate: ~500 daily users fit all free plans (≈2 GB/month on Render with media served by Cloudflare). Around 1,500–2,000 daily users the Render 5 GB limit is the first to hit → Render Starter ($7/mo).
+
+## Render load reduction (summary)
+- Worker/Pages Function fetches images, free reels, **custom emoji and channel photos** straight from Telegram (needs the `BOT_TOKEN` *secret*) and caches them: emoji 1 year, channel photos 6 h, badges 1 day, photos/videos immutable. Paid video streams always stay on Render (signed `?t=`).
+- Function only runs on media paths (`_routes.json`); only digits / `-100…` ids / long file ids are accepted, so it cannot be used as an open proxy.
+- CORS preflight is cached 2 h (`maxAge`), so cross-origin POSTs from Pages no longer send an extra OPTIONS request each time. `topReels` / `feedReels` are plain GET with `Cache-Control: public, max-age=60`.

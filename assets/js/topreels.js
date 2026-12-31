@@ -8,7 +8,7 @@ window.loadTopReels = async (force) => {
     if (!wrap || TR.busy || (!force && Date.now() - TR.at < 60000)) return;
     TR.busy = true;
     try {
-        const res = await fetch('/api/topReels', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+        const res = await fetch('/api/topReels');
         const list = await res.json();
         TR.at = Date.now();
         if (!Array.isArray(list) || !list.length) { wrap.classList.add('hidden'); return; }
@@ -49,7 +49,7 @@ const FR = { pool: null, at: 0, used: 0 };
 window.feedReelsRow = async (slot) => {
     try {
         if (!FR.pool || Date.now() - FR.at > 120000) {
-            const r = await fetch('/api/feedReels', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+            const r = await fetch('/api/feedReels');
             const l = await r.json(); FR.pool = Array.isArray(l) ? l : []; FR.at = Date.now();
         }
         if (FR.pool.length < 3) return '';
