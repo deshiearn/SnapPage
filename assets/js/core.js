@@ -117,7 +117,7 @@ function refreshProfileHeader() {
     const uname = currentUser.app_username || currentUser.username;
     const un = document.getElementById('settingsProfileUsername');
     if (un) un.innerText = uname ? `@${uname}` : '';
-    const lv = document.getElementById('settingsProfileLevel'); if (lv) lv.innerText = `Level ${currentUser.level || 1}`;
+    const lv = document.getElementById('settingsProfileLevel'); if (lv) lv.innerText = currentUser.is_premium ? '👑 Premium' : 'Free plan';
     const nm = document.getElementById('settingsProfileName');
     if (nm) nm.innerHTML = escapeHtml(currentUser.name || 'User') + premBadge(currentUser.is_verified);
     if (currentUser.photo_url) {
@@ -185,7 +185,7 @@ async function initApp() {
         // Refresh UI with calculated DB details
         const nameEl = document.getElementById('settingsProfileName');
         nameEl.innerHTML = escapeHtml(currentUser.name || liveUser.name) + premBadge(currentUser.is_verified);
-        document.getElementById('settingsProfileLevel').innerText = `Level ${currentUser.level || 1}`;
+        document.getElementById('settingsProfileLevel').innerText = currentUser.is_premium ? '👑 Premium' : 'Free plan';
         refreshProfileHeader();
         const nt = document.getElementById('notifyToggle'); if (nt) nt.checked = currentUser.notify_enabled !== false;
         if (typeof applyLang === 'function') applyLang();

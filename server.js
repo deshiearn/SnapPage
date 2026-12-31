@@ -100,11 +100,9 @@ async function levelOfUser(id) {
     return getUserLevelCached(id, !!(meta && meta.is_verified));
 }
 
-const getLevelData = (refs) => {
-    if (refs >= 3) return { level: 3, channels: 5 };
-    if (refs >= 2) return { level: 2, channels: 3 };
-    return { level: 1, channels: 1 };
-};
+const isPremiumActive = (until) => !!until && new Date(until).getTime() > Date.now();
+// Invite-based levels were replaced by SnapPages Premium: everyone is level 1, Premium (verified) gets the top perks.
+const getLevelData = () => ({ level: 1, channels: 1 });
 
 // ---- Browser guests: opened outside Telegram → a signed "guest.<id>.<sig>" token stands in for initData ----
 const guestSig = (id) => crypto.createHmac('sha256', 'SnapGuest' + (process.env.BOT_TOKEN || '')).update(id).digest('hex').slice(0, 24);
@@ -169,6 +167,7 @@ const starsSchemaErr = (e) => /price|preview_url|paid_assets|star_|stars_|unlock
 require('./admin2').register({ app, supabase, requireAdminUser, requireAdminPassword, fetchUsersWithChannels });
 require('./mads').register({ app, supabase, requireAdminUser, requireAdminPassword });
 require('./monetize').register({ app, supabase, validateTGData, isRealTgId, requireAdminUser, requireAdminPassword, bot, getLevelData });
+const premium = require('./premium').register({ app, supabase, validateTGData, isRealTgId, bot, requireAdminUser, requireAdminPassword });
 const features = require('./features').register({ app, supabase, validateTGData });
 require('./features').routes({ app, supabase, requireAdminUser, requireAdminPassword, features });
 require('./usage').routes({ app, supabase, requireAdminUser, requireAdminPassword });
@@ -1249,7 +1248,9 @@ app.post('/api/auth', async (req, res) => {
         const { count: refCount } = await supabase.from('users').select('*', { count: 'exact', head: true }).eq('referred_by', tgId);
         user.ref_count = refCount || 0;
         // Verified (blue badge) users are unlocked to the top level regardless of referrals
-        user.level = user.is_verified ? 3 : getLevelData(refCount || 0).level;
+        user.is_premium = isPremiumActive(user.premium_until);
+        if (user.is_premium) user.is_verified = true;      // Premium ⇒ verified badge
+        user.level = user.is_verified ? 3 : 1;
 
         res.json({ success: true, user });
     } catch (e) {
@@ -1501,7 +1502,7 @@ function followErr(e) {
 
 // Who owns a followee? (a user is their own owner; a channel's owners are the users who added it)
 async function resolveFollowee(targetId) {
-    const { data: u } = await supabase.from('users').select('tg_id, name, username, photo_url, is_verified').eq('tg_id', targetId).maybeSingle();
+    let u = (await getUserMetaBatch([String(targetId)]))[String(targetId)];
     if (u) return { type: 'user', premium: !!(((await getUserMetaBatch([String(u.tg_id)]))[String(u.tg_id)]) || {}).is_tg_premium, owners: [String(u.tg_id)], name: u.name, username: u.username, photo: u.photo_url, verified: !!u.is_verified, ownerVerified: !!u.is_verified, ownerId: String(u.tg_id) };
     const hit = (await getChannelMap()).get(String(targetId));
     if (!hit && /^-?\d{6,}$/.test(String(targetId))) {      // channel missing from the owner list: still show a profile built from its posts
@@ -1617,14 +1618,15 @@ async function fetchUsersWithChannels(cols) {
 }
 async function getChannelMap() {
     if (channelMapCache.exp > Date.now()) return channelMapCache.map;
-    const { data, error } = await fetchUsersWithChannels('tg_id, channels, is_verified');
+    let { data, error } = await fetchUsersWithChannels('tg_id, channels, is_verified, premium_until');
+    if (error) ({ data, error } = await fetchUsersWithChannels('tg_id, channels, is_verified'));   // sql/22 not run yet
     if (error || !data) {                       // never replace a good map with an empty one because of a hiccup
         console.error('getChannelMap failed:', error && (error.message || error));
         if (channelMapCache.map.size) { channelMapCache.exp = Date.now() + 5000; return channelMapCache.map; }
     }
     const map = new Map();
     (data || []).forEach(owner => {
-        (owner.channels || []).forEach(ch => { ch = { ...ch, photo: `/api/channelPhoto/${ch.id}?v=2` }; map.set(String(ch.id), { ch, owner: { tg_id: owner.tg_id, is_verified: !!owner.is_verified } }); });
+        (owner.channels || []).forEach(ch => { ch = { ...ch, photo: `/api/channelPhoto/${ch.id}?v=2` }; map.set(String(ch.id), { ch, owner: { tg_id: owner.tg_id, is_verified: !!owner.is_verified || isPremiumActive(owner.premium_until) } }); });
     });
     channelMapCache = { exp: Date.now() + TTL.channels, map };
     return map;
@@ -1638,10 +1640,12 @@ async function getUserMetaBatch(ids) {
         if (hit && hit.exp > Date.now()) out[id] = hit.v; else missing.push(id);
     });
     if (missing.length) {
-        let { data, error } = await supabase.from('users').select('tg_id, photo_url, username, is_verified, name, app_username, is_tg_premium').in('tg_id', missing);
+        let { data, error } = await supabase.from('users').select('tg_id, photo_url, username, is_verified, name, app_username, is_tg_premium, premium_until').in('tg_id', missing);
+        if (error) ({ data, error } = await supabase.from('users').select('tg_id, photo_url, username, is_verified, name, app_username, is_tg_premium').in('tg_id', missing));   // sql/22 not run yet
         if (error) ({ data, error } = await supabase.from('users').select('tg_id, photo_url, username, is_verified, name, app_username').in('tg_id', missing));   // sql/20 not run yet
         if (error) ({ data } = await supabase.from('users').select('tg_id, photo_url, username, is_verified, name').in('tg_id', missing));   // sql/11 not run yet
         (data || []).forEach(u => {
+            if (isPremiumActive(u.premium_until)) { u.is_verified = true; u.snap_premium = true; }   // SnapPages Premium ⇒ verified badge
             out[u.tg_id] = u;
             userMetaCache.set(u.tg_id, { exp: Date.now() + TTL.meta, v: u });
         });
@@ -1650,14 +1654,7 @@ async function getUserMetaBatch(ids) {
 }
 
 async function getUserLevelCached(tgId, isVerified) {
-    if (isVerified) return 3;
-    const hit = userLevelCache.get(tgId);
-    if (hit && hit.exp > Date.now()) return hit.v;
-    const { count } = await supabase.from('users').select('*', { count: 'exact', head: true }).eq('referred_by', tgId);
-    const level = getLevelData(count || 0).level;
-    userLevelCache.set(tgId, { exp: Date.now() + TTL.level, v: level });
-    if (userLevelCache.size > 5000) userLevelCache.delete(userLevelCache.keys().next().value);
-    return level;
+    return isVerified ? 3 : 1;
 }
 
 // Adds author_photo / author_level / author_username / author_verified to posts or videos
@@ -1772,7 +1769,7 @@ app.post('/api/createPost', uploadGate, async (req, res) => {
         if (!user) return res.status(404).json({ error: "Could not create your user record. Please check Render logs for details." });
 
         const { count: refCount } = await supabase.from('users').select('*', { count: 'exact', head: true }).eq('referred_by', tgUser.id.toString());
-        const level = user.is_verified ? 3 : getLevelData(refCount || 0).level;
+        const level = (user.is_verified || isPremiumActive(user.premium_until)) ? 3 : 1;
 
         const asW = await resolvePostAs(tgUser, req.body.asChannel, user.name);
         if (asW.error) return res.status(403).json({ error: asW.error });
@@ -2189,7 +2186,7 @@ app.post('/api/addChannel', async (req, res) => {
 
         // Query dynamic refer count to check Limit eligibility
         const { count: refs } = await supabase.from('users').select('*', { count: 'exact', head: true }).eq('referred_by', tgUser.id.toString());
-        const { data: meRow } = await supabase.from('users').select('is_verified').eq('tg_id', tgUser.id.toString()).maybeSingle();
+        const meRow = (await getUserMetaBatch([tgUser.id.toString()]))[tgUser.id.toString()];
         const limits = (meRow && meRow.is_verified) ? { channels: 5 } : getLevelData(refs || 0);
 
         const user = await getOrCreateUser(tgUser);

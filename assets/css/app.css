@@ -1036,3 +1036,14 @@ img.ce.fdpill{width:1.3em;height:1.3em;vertical-align:-.3em}
 .fo-box{width:100%;max-width:480px;padding:12px 12px calc(env(safe-area-inset-bottom,0px) + 12px);transform:translateY(100%);transition:transform .32s cubic-bezier(.2,.8,.2,1)}
 .fo-sheet.on .fo-box{transform:none}
 .fo-btn{width:100%;margin-top:8px;padding:14px;border-radius:16px;font-weight:800;color:var(--app-accent,#0a84ff);background:var(--app-surface,#fff)}
+
+/* ---- SnapPages Premium sheet ---- */
+.pm-on{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:linear-gradient(135deg,#a855f7,#0a84ff);color:#fff;font-size:13px;margin-bottom:6px}
+.pm-plans{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.pm-plan{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 4px;border-radius:14px;border:2px solid var(--tg-border,#e5e7eb);background:transparent;color:inherit;font-size:12px;transition:transform .15s,border-color .15s}
+.pm-plan span{font-size:18px;font-weight:800}.pm-plan small{opacity:.65}.pm-plan:active{transform:scale(.96)}
+.pm-plan.sel{border-color:#0a84ff;background:rgba(10,132,255,.1)}
+.pm-bsc{margin-top:14px;padding:12px;border-radius:14px;background:rgba(127,127,127,.1);font-size:12px}
+.pm-addr{display:flex;align-items:center;gap:8px;margin:8px 0}.pm-addr code{flex:1;word-break:break-all;font-size:11px}.pm-addr button{padding:8px;color:#0a84ff}
+.pm-in{width:100%;padding:10px;border-radius:10px;border:1px solid rgba(127,127,127,.3);background:transparent;color:inherit;font-size:12px;margin-bottom:6px}
+.pm-note{font-size:12px;opacity:.75;margin:8px 0}
