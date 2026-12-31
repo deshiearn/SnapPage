@@ -140,6 +140,7 @@ async function initApp() {
     try {
         const statusRes = await fetch('/api/appStatus');
         const status = await statusRes.json();
+        if (status && status.features && window.applyFeatures) applyFeatures(status.features);
         if (status && status.maintenance) {
             let isAdmin = false;     // admins can still open the app while maintenance is on
             try { const ad = await (await fetch('/api/status', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: (window.Telegram && Telegram.WebApp && Telegram.WebApp.initData) || '' }) })).json(); isAdmin = !!ad.admin; } catch (e) {}

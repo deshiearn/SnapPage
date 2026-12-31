@@ -48,6 +48,7 @@ function trObserve(rail) {
 const FR = { pool: null, at: 0, used: 0 };
 window.feedReelsRow = async (slot) => {
     try {
+        if (window.featureOff && featureOff('reels')) return '';
         if (!FR.pool || Date.now() - FR.at > 120000) {
             const r = await fetch('/api/feedReels');
             const l = await r.json(); FR.pool = Array.isArray(l) ? l : []; FR.at = Date.now();

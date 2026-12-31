@@ -275,3 +275,6 @@ Dino game performance: all art is pre-rendered once into off-screen sprites/laye
 - Worker/Pages Function fetches images, free reels, **custom emoji and channel photos** straight from Telegram (needs the `BOT_TOKEN` *secret*) and caches them: emoji 1 year, channel photos 6 h, badges 1 day, photos/videos immutable. Paid video streams always stay on Render (signed `?t=`).
 - Function only runs on media paths (`_routes.json`); only digits / `-100…` ids / long file ids are accepted, so it cannot be used as an open proxy.
 - CORS preflight is cached 2 h (`maxAge`), so cross-origin POSTs from Pages no longer send an extra OPTIONS request each time. `topReels` / `feedReels` are plain GET with `Cache-Control: public, max-age=60`.
+
+## Maintenance sectors (feature switches)
+Admin → System → **Maintenance sectors**: switch Posts, Reels, Stories, Comments, Search, Wallet, Earn, Ads, Chat, Random Chat on/off, or the whole app. Stored in `app_settings` (`features_off`, `feature_msg`; chat uses `chat_on`/`random_on`). A switched-off part answers `503 + X-Feature-Off`; the app shows a maintenance card in its place (feed, stories, top reels) or a small sheet. Admins and the founder bypass. The app reads the list from `/api/appStatus` at start.

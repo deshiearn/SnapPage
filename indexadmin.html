@@ -264,6 +264,14 @@
 
             <!-- SYSTEM TAB -->
             <div id="admin-tab-system" class="admin-tab-content space-y-4">
+                <div class="bg-white p-4 rounded-2xl border space-y-2">
+                    <h4 class="font-bold text-sm"><i class="fas fa-screwdriver-wrench text-orange-500"></i> Maintenance sectors</h4>
+                    <p class="text-[11px] text-gray-500">Switch a part OFF and users see a maintenance card in its place. Admins and the founder can still use everything.</p>
+                    <label class="flex items-center justify-between text-sm font-bold text-red-600 py-1"><span>Whole app in maintenance</span><input type="checkbox" id="fxWhole" onchange="toggleMaintenance(this.checked)"></label>
+                    <div id="fxList" class="divide-y"></div>
+                    <input id="fxMsg" maxlength="200" class="w-full bg-gray-50 border rounded-lg p-2 text-sm outline-none" placeholder="Message users see (optional)">
+                    <button onclick="saveFeatures()" class="w-full bg-blue-600 text-white py-2 rounded-lg text-sm font-bold">Save sectors</button>
+                </div>
                 <div class="bg-white p-4 rounded-2xl border space-y-3">
                     <h4 class="font-bold text-sm"><i class="fas fa-server text-blue-500"></i> Free-plan usage <span class="text-[11px] text-gray-400 font-medium">(Render sends · estimate)</span></h4>
                     <div class="grid grid-cols-4 gap-2 text-center">
@@ -548,6 +556,17 @@
             stStatus.textContent = d.success ? `Done. New balance: ${d.balance}` : (d.error || 'Failed'); stStatus.className = 'text-xs ' + (d.success ? 'text-green-600' : 'text-red-500');
         }
 
+        async function loadFeatures() {
+            const d = await adminFetch('/api/admin/features/get', {}); if (!d || d.error) return;
+            fxList.innerHTML = d.list.map(x => `<label class="flex items-center justify-between text-sm py-2"><span>${x.label}</span><span class="flex items-center gap-2"><small class="text-gray-400">ON</small><input type="checkbox" data-fx="${x.key}" ${x.on ? 'checked' : ''}></span></label>`).join('');
+            fxMsg.value = d.msg || '';
+            try { fxWhole.checked = document.getElementById('adminMaintenanceToggle').checked; } catch (e) {}
+        }
+        window.saveFeatures = async () => {
+            const off = [...document.querySelectorAll('[data-fx]')].filter(i => !i.checked).map(i => i.dataset.fx);
+            const d = await adminFetch('/api/admin/features/save', { off, msg: fxMsg.value });
+            showAlert(d && d.success ? 'Saved' : ((d && d.error) || 'Failed'));
+        };
         async function loadUsage() {
             const d = await adminFetch('/api/admin/usage', {}); if (!d || d.error) return;
             const t = d.days[0] || { users: 0, req: 0, mb: 0, media: 0 };
@@ -560,7 +579,7 @@
             usDays.innerHTML = d.days.slice(0, 7).map(x => `<div class="flex justify-between"><span>${x.d}</span><span>${x.users} users · ${x.req} req · ${x.mb} MB</span></div>`).join('');
         }
         async function loadSystem() {
-            loadUsage();
+            loadUsage(); loadFeatures();
             const d = await adminFetch('/api/admin/system', {});
             if (!d || d.error) return;
             const pct = (a, b) => Math.min(100, Math.round(a / b * 100));

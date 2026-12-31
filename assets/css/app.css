@@ -1026,3 +1026,13 @@ img.ce.fdpill{width:1.3em;height:1.3em;vertical-align:-.3em}
 .ch-pill{font-size:12px;font-weight:700;padding:7px 10px;border-radius:99px;background:var(--app-accent-tint,rgba(10,132,255,.15));color:var(--app-accent,#0a84ff);white-space:nowrap;transition:transform .15s}.ch-pill:active{transform:scale(.93)}.ch-pill.dark{background:var(--app-accent,#0a84ff);color:#fff}.ch-pill:disabled{opacity:.55}
 .ch-sys{text-align:center;font-size:12.5px;color:var(--app-hint,#8e8e93);padding:8px 20px 4px}
 #chatBadge{top:-4px;right:-6px}
+
+/* Feature maintenance cards */
+.fo-card{text-align:center;padding:34px 22px;border-radius:20px;background:var(--app-surface,#fff);color:var(--app-text,#000);animation:trIn .35s both}
+.fo-ic{width:64px;height:64px;margin:0 auto 12px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;color:#fff;background:linear-gradient(135deg,#ff9f0a,#ff375f)}
+.fo-card h3{font-size:17px;font-weight:800;margin-bottom:6px}.fo-card p{font-size:14px;color:var(--app-hint,#8e8e93)}
+.fo-sheet{position:fixed;inset:0;z-index:9990;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,0);pointer-events:none;transition:background .25s}
+.fo-sheet.on{background:rgba(0,0,0,.45);pointer-events:auto}
+.fo-box{width:100%;max-width:480px;padding:12px 12px calc(env(safe-area-inset-bottom,0px) + 12px);transform:translateY(100%);transition:transform .32s cubic-bezier(.2,.8,.2,1)}
+.fo-sheet.on .fo-box{transform:none}
+.fo-btn{width:100%;margin-top:8px;padding:14px;border-radius:16px;font-weight:800;color:var(--app-accent,#0a84ff);background:var(--app-surface,#fff)}
