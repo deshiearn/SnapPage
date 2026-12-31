@@ -12,7 +12,7 @@ const app = express();
 // Gzip/brotli-style compression for HTML, CSS, JS and JSON (falls back silently if the package isn't installed)
 try { app.use(require('compression')()); } catch (e) { console.warn('compression not installed — responses will be uncompressed'); }
 
-app.use(cors());
+app.use(cors({ maxAge: 7200 }));   // browsers remember the CORS preflight for 2 h instead of sending OPTIONS before every POST
 // Smaller JSON: drop null fields from list responses (a client reading a missing field gets undefined, same falsy as null)
 const SLIM = new Set(['/api/getPosts', '/api/getShorts', '/api/topReels', '/api/feedReels', '/api/getComments']);
 app.use((req, res, next) => {
@@ -743,7 +743,7 @@ app.get('/api/channelPhoto/:id', async (req, res) => {
             if (!chat.photo) return res.redirect(302, `https://ui-avatars.com/api/?name=${encodeURIComponent(chat.title || 'C')}`);
             c = { fid: chat.photo.small_file_id, exp: Date.now() + 6 * 3600e3 }; channelPhotoCache.set(id, c);
         }
-        await proxyTelegramFile(req, res, c.fid, 'image');
+        await proxyTelegramFile(req, res, c.fid, 'image', false, 21600);   // channel photo can change: 6 h
     } catch (e) { console.error('channelPhoto failed:', e.message || e); if (!res.headersSent) res.status(404).end(); }
 });
 // A channel that already has posts in the app but is no longer in any user's list (lost registration) is re-attached
@@ -2017,7 +2017,7 @@ Object.keys(BADGES).forEach(name => app.get('/api/' + name, async (req, res) => 
             B.fid = st && ceStaticFileId(st); B.exp = Date.now() + 12 * 3600e3;
         }
         if (!B.fid) return res.status(404).end();
-        return proxyTelegramFile(req, res, B.fid, 'image');
+        return proxyTelegramFile(req, res, B.fid, 'image', false, 86400);   // badge pack may be switched: 1 day
     } catch (e) { if (!res.headersSent) res.status(404).end(); }
 }));
 const ceFileIds = new Map();
@@ -2556,7 +2556,7 @@ async function getCachedFileLink(fileId) {
 
 // Files are streamed THROUGH the server. A redirect to Telegram's file URL would hand every viewer the bot token
 // (https://api.telegram.org/file/bot<TOKEN>/...), which is full control of the bot.
-async function proxyTelegramFile(req, res, fileId, kind, priv) {
+async function proxyTelegramFile(req, res, fileId, kind, priv, maxAge) {
     try {
         let up;
         for (let attempt = 0; attempt < 2; attempt++) {
@@ -2571,7 +2571,7 @@ async function proxyTelegramFile(req, res, fileId, kind, priv) {
         for (const h of ['content-type', 'content-length', 'content-range', 'accept-ranges', 'last-modified']) { const v = up.headers.get(h); if (v) res.set(h, v); }
         if (!res.get('Content-Type') || res.get('Content-Type') === 'application/octet-stream') res.set('Content-Type', kind === 'image' ? 'image/jpeg' : 'video/mp4');
         if (!res.get('Accept-Ranges')) res.set('Accept-Ranges', 'bytes');
-        res.set('Cache-Control', priv ? 'private, max-age=3600' : kind === 'image' ? 'public, max-age=31536000, immutable' : 'public, max-age=86400');   // a file_id never changes
+        res.set('Cache-Control', priv ? 'private, max-age=3600' : maxAge ? `public, max-age=${maxAge}` : kind === 'image' ? 'public, max-age=31536000, immutable' : 'public, max-age=86400');   // a file_id never changes
         const body = Readable.fromWeb(up.body);
         req.on('close', () => body.destroy());
         body.on('error', () => res.end());
@@ -3282,8 +3282,9 @@ async function getActiveStories() {
 // Top Reels strip on the home feed: best recent reels, same list for everyone, cached for 2 minutes
 // Reels shown inside the home feed: a small cached pool of the newest free reels, the client slices it
 let feedReelsCache = { exp: 0, rows: [] };
-app.post('/api/feedReels', async (req, res) => {
+app.all('/api/feedReels', async (req, res) => {
     try {
+        res.set('Cache-Control', 'public, max-age=60');
         if (feedReelsCache.exp > Date.now()) return res.json(feedReelsCache.rows);
         let r = await supabase.from('videos').select('id,author_name,likes_count,views,price,file_id,thumb_url,caption,created_at').or('price.is.null,price.eq.0').order('created_at', { ascending: false }).limit(36);
         if (r.error) r = await supabase.from('videos').select('id,author_name,likes_count,views,price,file_id,caption,created_at').or('price.is.null,price.eq.0').order('created_at', { ascending: false }).limit(36);
@@ -3293,8 +3294,9 @@ app.post('/api/feedReels', async (req, res) => {
     } catch (e) { res.json([]); }
 });
 let topReelsCache = { exp: 0, rows: [] };
-app.post('/api/topReels', async (req, res) => {
+app.all('/api/topReels', async (req, res) => {
     try {
+        res.set('Cache-Control', 'public, max-age=60');
         if (topReelsCache.exp > Date.now()) return res.json(topReelsCache.rows);
         const since = new Date(Date.now() - 14 * 86400000).toISOString();
         const cols = 'id,author_id,author_name,type,likes_count,views,price,created_at,file_id,thumb_url';
