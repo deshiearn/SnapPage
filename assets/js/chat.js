@@ -28,8 +28,8 @@ window.initChat = async () => {
     try {
         const c = await chApi('config');
         CH.cfg = c;
-        const nb = document.getElementById('nav-chat'); if (nb) nb.classList.toggle('hidden', !c.chat);
-        if (c.chat) { chBgCheck(); if (!CH.bg) CH.bg = setInterval(chBgCheck, 60000); }
+        const nb = document.getElementById('nav-chat'); if (nb) nb.classList.toggle('hidden', c.chat === false);   // visible unless the admin switched chat off
+        if (c.chat !== false) { chBgCheck(); if (!CH.bg) CH.bg = setInterval(chBgCheck, 60000); }
     } catch (e) {}
 };
 
