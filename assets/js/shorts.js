@@ -362,7 +362,7 @@ window.openShortOptions = (videoId, authorId, type) => {
     }
 
     content.innerHTML = `
-        <button onclick="copyContentLink('video', '${videoId}')" class="opt-item opt-blue"><span class="opt-icon"><i class="fas fa-link"></i></span><span>Copy Link<small>Share it anywhere</small></span><i class="fas fa-chevron-right opt-chev"></i></button>
+        <button onclick="copyContentLink('video', '${videoId}')" class="opt-item opt-blue"><span class="opt-icon"><i class="fas fa-link"></i></span><span>Share / Copy Link<small>Share it anywhere</small></span><i class="fas fa-chevron-right opt-chev"></i></button>
         <button onclick="saveVideoToChat('${videoId}')" class="opt-item opt-green"><span class="opt-icon"><i class="fas fa-download"></i></span><span>Save<small>Send to your chat</small></span><i class="fas fa-chevron-right opt-chev"></i></button>
         ${isMine
             ? `<button onclick="deleteVideoDirect('${videoId}')" class="opt-item opt-red"><span class="opt-icon"><i class="fas fa-trash-alt"></i></span><span>Delete Video<small>Cannot be undone</small></span><i class="fas fa-chevron-right opt-chev"></i></button>`

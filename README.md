@@ -284,3 +284,8 @@ Admin → System → **Maintenance sectors**: switch Posts, Reels, Stories, Comm
 - Pay with Telegram Stars (instant) or USDT on BSC (BEP20): the user submits the TX hash, admin approves/rejects in the same card (BscScan link included).
 - Admin can set the BSC address, Stars-per-$ rate, give free Premium to IDs/@usernames or run a random giveaway.
 - Premium = verified badge, no ads, top perks. Invite-based levels were removed. Needs `sql/22_premium.sql`.
+
+## Share & Login With Telegram
+- Every post / video / profile opens a Share sheet: **Telegram** (Mini App link), **Web Browser** (`https://<site>/?startapp=post_ID`) and **Copy link**.
+- In a normal browser the top banner is **Login With Telegram** (also in Me tab). The server verifies the Telegram widget hash (`/api/tgLogin`) and returns a signed 30-day web token.
+- One-time setup: BotFather → `/setdomain` → `SnapPagesBot` → `snappages.pages.dev`.
