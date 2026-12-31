@@ -278,3 +278,9 @@ Dino game performance: all art is pre-rendered once into off-screen sprites/laye
 
 ## Maintenance sectors (feature switches)
 Admin → System → **Maintenance sectors**: switch Posts, Reels, Stories, Comments, Search, Wallet, Earn, Ads, Chat, Random Chat on/off, or the whole app. Stored in `app_settings` (`features_off`, `feature_msg`; chat uses `chat_on`/`random_on`). A switched-off part answers `503 + X-Feature-Off`; the app shows a maintenance card in its place (feed, stories, top reels) or a small sheet. Admins and the founder bypass. The app reads the list from `/api/appStatus` at start.
+
+## SnapPages Premium
+- Plans: 1 / 3 / 12 months (default $1 / $2.50 / $10 – editable in Admin → Stars → *SnapPages Premium*).
+- Pay with Telegram Stars (instant) or USDT on BSC (BEP20): the user submits the TX hash, admin approves/rejects in the same card (BscScan link included).
+- Admin can set the BSC address, Stars-per-$ rate, give free Premium to IDs/@usernames or run a random giveaway.
+- Premium = verified badge, no ads, top perks. Invite-based levels were removed. Needs `sql/22_premium.sql`.

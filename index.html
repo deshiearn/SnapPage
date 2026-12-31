@@ -173,8 +173,8 @@
                 <button onclick="openModal('channelModal')" class="tgme-row"><span class="tg-ic" style="background:#8b5cf6"><i class="fas fa-robot"></i></span><span class="tgme-label" data-i18n="channels">My Channels</span><i class="fas fa-chevron-right tgme-chev"></i></button>
                 <button onclick="if(window.openWallet)openWallet();else tg.showAlert('Stars did not load. Fully close and reopen the app.')" class="tgme-row"><span class="tg-ic" style="background:linear-gradient(135deg,#ffcf3f,#ff9f0a)"><svg class="sx-star" style="color:#fff"><use href="#sxStar"/></svg></span><span class="tgme-label">My Stars</span><span class="tgi-val" id="meStarsVal">&nbsp;</span><i class="fas fa-chevron-right tgme-chev"></i></button>
                 <button onclick="openMonet()" class="tgme-row"><span class="tg-ic" style="background:linear-gradient(135deg,#34c759,#0a84ff)"><i class="fas fa-sack-dollar"></i></span><span class="tgme-label">Monetization &amp; Earn</span><span class="tgi-val" id="meMonetVal">&nbsp;</span><i class="fas fa-chevron-right tgme-chev"></i></button>
-                <button onclick="openPerks()" class="tgme-row"><span class="tg-ic" style="background:#f59e0b"><i class="fas fa-gem"></i></span><span class="tgme-label">Level Perks</span><i class="fas fa-chevron-right tgme-chev"></i></button>
-                <button onclick="openReferSheet()" class="tgme-row"><span class="tg-ic" style="background:#22c55e"><i class="fas fa-gift"></i></span><span class="tgme-label" data-i18n="invite">Invite & Level Up</span><i class="fas fa-chevron-right tgme-chev"></i></button>
+                <button onclick="openPremium()" class="tgme-row"><span class="tg-ic" style="background:linear-gradient(135deg,#a855f7,#0a84ff)"><i class="fas fa-crown"></i></span><span class="tgme-label">SnapPages Premium</span><i class="fas fa-chevron-right tgme-chev"></i></button>
+                <button onclick="openReferSheet()" class="tgme-row"><span class="tg-ic" style="background:#22c55e"><i class="fas fa-gift"></i></span><span class="tgme-label" data-i18n="invite">Invite Friends</span><i class="fas fa-chevron-right tgme-chev"></i></button>
                 <button id="adminPanelBtn" onclick="goToAdminPanel()" class="tgme-row hidden"><span class="tg-ic" style="background:#ef4444"><i class="fas fa-user-shield"></i></span><span class="tgme-label">Admin Panel</span><i class="fas fa-chevron-right tgme-chev"></i></button>
                 <a id="supportLink" href="https://t.me/+lNYv0-1Y_Lo3NjVl" target="_blank" class="tgme-row"><span class="tg-ic" style="background:#3b82f6"><i class="fas fa-headset"></i></span><span class="tgme-label" data-i18n="support">Support</span><i class="fas fa-chevron-right tgme-chev"></i></a>
             </div>
@@ -569,7 +569,7 @@
             <div class="rf-bar"><span class="rf-grab"></span></div>
             <div class="rf-head">
                 <button onclick="closeSheet('referModalBg', 'referSheet')" class="rf-x" aria-label="Close"><i class="fas fa-times"></i></button>
-                <h3>Invite & Level Up</h3>
+                <h3>Invite Friends</h3>
                 <span style="width:32px"></span>
             </div>
             <div class="rf-scroll">
@@ -656,6 +656,7 @@
     <script src="/assets/js/topreels.js?v=__V__" defer></script>
     <script src="/assets/js/chat.js?v=__V__" defer></script>
     <script src="/assets/js/features.js?v=__V__" defer></script>
+    <script src="/assets/js/premium.js?v=__V__" defer></script>
     <meta name="mads-bot" content="__BOT_ID__">
     <script src="/assets/js/notifs.js?v=__V__" defer></script>
     <script src="/assets/js/boot.js?v=__V__" defer></script>

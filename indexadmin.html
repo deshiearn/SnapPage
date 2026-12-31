@@ -237,6 +237,27 @@
                     <h5 class="font-bold text-xs mt-3 mb-1">Monetized accounts</h5><div id="mzAccs" class="text-xs"></div>
                 </div>
                 <div class="bg-white p-4 rounded-2xl border">
+                    <h4 class="font-bold text-sm mb-2"><i class="fas fa-crown text-purple-500"></i> SnapPages Premium <span id="pmCount" class="text-xs text-gray-400"></span></h4>
+                    <label class="flex items-center justify-between text-sm py-1"><span>Sales enabled</span><input id="pmOn" type="checkbox"></label>
+                    <div class="grid grid-cols-3 gap-2 text-xs mt-1">
+                        <label>1 mo $<input id="pmU1" type="number" step="0.01" class="border rounded-lg p-2 w-full"></label>
+                        <label>3 mo $<input id="pmU3" type="number" step="0.01" class="border rounded-lg p-2 w-full"></label>
+                        <label>12 mo $<input id="pmU12" type="number" step="0.01" class="border rounded-lg p-2 w-full"></label>
+                    </div>
+                    <label class="block text-xs mt-2">Stars per $1<input id="pmSpu" type="number" class="border rounded-lg p-2 w-full"></label>
+                    <label class="block text-xs mt-2">BSC (BEP20) USDT address<input id="pmAddrA" class="border rounded-lg p-2 w-full" placeholder="0x…"></label>
+                    <button onclick="savePremium()" class="mt-2 w-full bg-purple-500 text-white rounded-lg py-2 text-sm font-bold">Save Premium</button>
+                    <h5 class="font-bold text-xs mt-4 mb-1">Payments</h5>
+                    <div id="pmOrders" class="text-xs space-y-1"></div>
+                    <h5 class="font-bold text-xs mt-4 mb-1">Give free Premium</h5>
+                    <textarea id="pmGiftUsers" rows="2" class="border rounded-lg p-2 w-full text-xs" placeholder="User IDs or @usernames (space/comma separated)"></textarea>
+                    <div class="grid grid-cols-2 gap-2 text-xs mt-1">
+                        <label>Days<input id="pmGiftDays" type="number" value="30" class="border rounded-lg p-2 w-full"></label>
+                        <label>Random active users (giveaway)<input id="pmGiftRnd" type="number" placeholder="0" class="border rounded-lg p-2 w-full"></label>
+                    </div>
+                    <button onclick="giftPremium()" class="mt-2 w-full bg-green-500 text-white rounded-lg py-2 text-sm font-bold">Give Premium</button>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border">
                     <h4 class="font-bold text-sm mb-2"><i class="fas fa-comment-dots text-blue-500"></i> Chat &amp; Random Chat</h4>
                     <label class="flex items-center justify-between text-sm py-1"><span>Chat (DM) enabled</span><input id="chOn" type="checkbox"></label>
                     <label class="flex items-center justify-between text-sm py-1"><span>Random Chat enabled</span><input id="chRandom" type="checkbox"></label>
@@ -495,7 +516,7 @@
             if (tab === 'settings') loadAdminSettings();
             if (tab === 'ads') loadAds();
             if (tab === 'system') loadSystem();
-            if (tab === 'stars') { loadStars(); loadLedger(); loadMonet(); loadMads(); loadChat(); }
+            if (tab === 'stars') { loadStars(); loadLedger(); loadMonet(); loadMads(); loadChat(); loadPremium(); }
             if (tab === 'users') loadUsers();
             if (tab === 'content') loadContent();
             if (tab === 'channels') loadChannels();
@@ -802,6 +823,24 @@
         window.saveChat = async () => {
             const d = await adminFetch('/api/admin/chat/save', { on: $('chOn').checked, random: $('chRandom').checked });
             if (d && d.success) showAlert('Saved'); else showAlert((d && d.error) || 'Failed');
+        };
+        async function loadPremium() {
+            const d = await adminFetch('/api/admin/premium/get'); if (!d || d.error) return;
+            const t = d.settings; $('pmOn').checked = t.on; $('pmU1').value = t.usd1; $('pmU3').value = t.usd3; $('pmU12').value = t.usd12; $('pmSpu').value = t.starsPerUsd; $('pmAddrA').value = t.address;
+            $('pmCount').innerText = '· ' + d.activeCount + ' active';
+            $('pmOrders').innerHTML = d.orders.length ? d.orders.map(o => `<div class="ad-row" style="display:block;border-bottom:1px solid #eee;padding:4px 0"><b>#${o.id}</b> ${esc(o.user_id)} · ${o.method} · ${o.plan ? o.plan + ' mo' : esc(o.note || '')} · $${o.usd} · <b>${o.status}</b>${o.txid ? `<br><span style="word-break:break-all;color:#6b7280">${esc(o.txid)}</span> <a target="_blank" style="color:#3b82f6" href="https://bscscan.com/tx/${esc(o.txid)}">BscScan</a>` : ''}${o.status === 'pending' ? `<br><button onclick="decidePremium(${o.id},true)" class="bg-green-500 text-white rounded px-3 py-1 mr-1">Approve</button><button onclick="decidePremium(${o.id},false)" class="bg-red-500 text-white rounded px-3 py-1">Reject</button>` : ''}</div>`).join('') : '<span class="text-gray-400">No payments yet</span>';
+        }
+        window.savePremium = async () => {
+            const d = await adminFetch('/api/admin/premium/save', { on: $('pmOn').checked, usd1: $('pmU1').value, usd3: $('pmU3').value, usd12: $('pmU12').value, starsPerUsd: $('pmSpu').value, address: $('pmAddrA').value });
+            if (d && d.success) showAlert('Saved'); else showAlert((d && d.error) || 'Failed');
+        };
+        window.decidePremium = async (id, approve) => {
+            const d = await adminFetch('/api/admin/premium/decide', { id, approve });
+            if (d && d.success) { showAlert(approve ? 'Approved' : 'Rejected'); loadPremium(); } else showAlert((d && d.error) || 'Failed');
+        };
+        window.giftPremium = async () => {
+            const d = await adminFetch('/api/admin/premium/gift', { users: $('pmGiftUsers').value, days: $('pmGiftDays').value, random: $('pmGiftRnd').value });
+            if (d && d.success) { showAlert('Premium given to ' + d.count + ' user(s)'); loadPremium(); } else showAlert((d && d.error) || 'Failed');
         };
         async function loadMads() {
             const d = await adminFetch('/api/admin/mads/get'); if (!d || d.error) return;

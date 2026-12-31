@@ -9,7 +9,7 @@
     else fetch('/api/botId').then(r => r.json()).then(d => { botId = String(d.id || ''); start(); }).catch(() => {});   // static hosting (Cloudflare Pages): ask the backend
 
     // Interstitial at a natural break; never blocks the app
-    window.adBreak = () => { if (ad) ad.show({ type: 'interstitial' }).catch(() => {}); };
+    window.adBreak = () => { if (ad && !(window.currentUser && currentUser.is_premium)) ad.show({ type: 'interstitial' }).catch(() => {}); };
 
     // Rewarded: "Watch ad & get Stars". The server credits the Stars (/mads-reward), we only refresh the balance.
     let busy = false;

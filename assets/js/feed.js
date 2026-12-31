@@ -171,6 +171,7 @@ let feedAds = null, adCursor = 0;
 async function ensureAds() {
     if (feedAds) return;
     feedAds = [];
+    if (window.currentUser && currentUser.is_premium) return;      // Premium = no ads
     try { const r = await fetch('/api/getAds'); const d = await r.json(); if (Array.isArray(d)) feedAds = d; } catch (e) {}
 }
 function buildAdHtml() {
