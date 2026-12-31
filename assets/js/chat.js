@@ -5,7 +5,9 @@ const CH = { cfg: null, open: false, view: 'list', threads: [], cur: null, msgs:
 const chEsc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const chApi = async (path, body) => {
     const r = await fetch('/api/chat/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: tgAuth(), ...(body || {}) }) });
-    const j = await r.json().catch(() => ({})); if (!r.ok && !j.error) j.error = 'Error'; return j;
+    const j = await r.json().catch(() => ({})); if (!r.ok && !j.error) j.error = 'Error';
+    if (j.off && window.showFeatureOff) showFeatureOff(path.startsWith('random') ? 'random' : 'chat');
+    return j;
 };
 const chAva = (p) => (p && p.photo) || `https://ui-avatars.com/api/?name=${encodeURIComponent((p && p.name) || 'U')}&background=random&color=fff`;
 const chHaptic = (k) => { try { tg.HapticFeedback.impactOccurred(k || 'light'); } catch (e) {} };

@@ -169,6 +169,8 @@ const starsSchemaErr = (e) => /price|preview_url|paid_assets|star_|stars_|unlock
 require('./admin2').register({ app, supabase, requireAdminUser, requireAdminPassword, fetchUsersWithChannels });
 require('./mads').register({ app, supabase, requireAdminUser, requireAdminPassword });
 require('./monetize').register({ app, supabase, validateTGData, isRealTgId, requireAdminUser, requireAdminPassword, bot, getLevelData });
+const features = require('./features').register({ app, supabase, validateTGData });
+require('./features').routes({ app, supabase, requireAdminUser, requireAdminPassword, features });
 require('./usage').routes({ app, supabase, requireAdminUser, requireAdminPassword });
 require('./chat').register({ app, supabase, validateTGData, isRealTgId, bot, requireAdminUser, requireAdminPassword });
 const stars = require('./stars').register({ app, supabase, validateTGData, isRealTgId, requireAdminUser, requireAdminPassword, bot, getUserMetaBatch });
@@ -1128,7 +1130,8 @@ async function getSupportLink() {
 app.get('/api/appStatus', async (req, res) => {
     const maintenance = await isMaintenanceMode();
     const supportLink = await getSupportLink();
-    res.json({ maintenance, supportLink, message: maintenance ? (await stars.getSettings()).maintenance_msg : '' });
+    let ft = { off: [], msg: '' }; try { const c = await features.load(); ft = { off: [...c.off], msg: c.msg }; } catch (e) {}
+    res.json({ maintenance, supportLink, message: maintenance ? (await stars.getSettings()).maintenance_msg : '', features: ft });
 });
 
 // Browser visitors get a throw-away guest account (rate-limited per IP to protect the free tier)

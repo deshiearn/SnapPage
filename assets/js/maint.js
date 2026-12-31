@@ -16,6 +16,7 @@
     const origFetch = window.fetch.bind(window);
     const mtFetch = async function () {
         const r = await origFetch.apply(null, arguments);
+        if (r.status === 503 && r.headers.get('X-Feature-Off')) { const k = r.headers.get('X-Feature-Off'); r.clone().json().then(j => window.showFeatureOff && showFeatureOff(k, j && j.message)).catch(() => {}); }
         if (r.status === 503 && r.headers.get('X-Maintenance')) { r.clone().json().then(j => show(j && j.message)).catch(() => show()); }
         return r;
     };
@@ -62,7 +63,7 @@
         let r;
         try { r = await mtFetch.apply(null, arguments); }
         catch (e) { if (isApi(u) && navigator.onLine !== false) markFail(u); throw e; }
-        if (isApi(u) && [502, 503, 504, 521, 522, 523, 530].includes(r.status) && !r.headers.get('X-Maintenance')) markFail(u);
+        if (isApi(u) && [502, 503, 504, 521, 522, 523, 530].includes(r.status) && !r.headers.get('X-Maintenance') && !r.headers.get('X-Feature-Off')) markFail(u);
         else if (isApi(u) && r.ok && /text\/html/i.test(r.headers.get('content-type') || '')) markFail(u);   // a hosting 'suspended' page answered instead of our API
         else if (isApi(u) && r.ok) { fails = 0; }
         return r;
