@@ -120,6 +120,20 @@ function register({ app, supabase, validateTGData, isRealTgId, bot, requireAdmin
         const c = await cfg();
         res.json({ chat: c.on, random: c.random });
     });
+    // Find Friend: the 50 most recently active people (or a name search)
+    app.post('/api/chat/people', async (req, res) => {
+        const id = await auth(req, res); if (!id) return;
+        try {
+            const q = String(req.body.q || '').replace(/[%,()*\\]/g, ' ').trim().slice(0, 40);
+            const cols = 'tg_id,name,username,app_username,photo_url,last_active_date,premium_until,is_verified';
+            const run = (c) => { let b = supabase.from('users').select(c).neq('tg_id', id).not('tg_id', 'like', 'g%'); if (q) b = b.or(`name.ilike.%${q}%,username.ilike.%${q}%,app_username.ilike.%${q}%`); return b.order('last_active_date', { ascending: false, nullsFirst: false }).limit(50); };
+            let { data, error } = await run(cols);
+            if (error) ({ data, error } = await supabase.from('users').select('tg_id,name,username,photo_url,last_active_date,is_verified').neq('tg_id', id).not('tg_id', 'like', 'g%').order('last_active_date', { ascending: false, nullsFirst: false }).limit(50));
+            if (error) throw error;
+            res.set('Cache-Control', 'no-store');
+            res.json({ users: (data || []).filter(u => /^\d+$/.test(String(u.tg_id))).map(u => ({ id: String(u.tg_id), name: u.name || 'User', username: u.app_username || u.username || '', photo: u.photo_url || '', last: u.last_active_date || '', verified: !!u.is_verified || !!(u.premium_until && new Date(u.premium_until) > new Date()) })) });
+        } catch (e) { res.status(500).json({ error: 'Could not load people' }); }
+    });
     app.post('/api/chat/unread', async (req, res) => {
         const id = await auth(req, res); if (!id) return;
         try {
