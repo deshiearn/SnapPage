@@ -23,12 +23,13 @@ const RCOL = ['#ff9f0a', '#ff375f', '#bf5af2', '#5e5ce6', '#0a84ff', '#30d158', 
 // ---------- nav badge / background unread ----------
 function chBadge() { const b = document.getElementById('chatBadge'); if (!b) return; b.textContent = CH.unread > 9 ? '9+' : CH.unread; b.classList.toggle('hidden', !(CH.unread > 0)); }
 async function chBgCheck() {
-    if (CH.open || document.hidden || !CH.cfg || !CH.cfg.chat) return;
+    if (CH.open || document.hidden || !CH.cfg || CH.cfg.chat === false) return;
     try { const j = await chApi('unread'); if (typeof j.unread === 'number') { CH.unread = j.unread; chBadge(); } } catch (e) {}
 }
 window.initChat = async () => {
     try {
         const c = await chApi('config');
+        if (c.error || typeof c.chat === 'undefined') return;      // server hiccup / old server: stay permissive, retry on open
         CH.cfg = c;
         const nb = document.getElementById('nav-chat'); if (nb) nb.classList.toggle('hidden', c.chat === false);   // visible unless the admin switched chat off
         if (c.chat !== false) { chBgCheck(); if (!CH.bg) CH.bg = setInterval(chBgCheck, 60000); }
@@ -59,7 +60,8 @@ window.chGrow = (t) => { t.style.height = 'auto'; t.style.height = Math.min(110,
 const chShow = (id, on) => { const el = document.getElementById(id); el.classList.toggle('on', on); };
 
 window.openChat = async (opts) => {
-    if (CH.cfg && !CH.cfg.chat) return chToast('Chat is turned off right now.');
+    if (!CH.cfg) await initChat();
+    if (CH.cfg && CH.cfg.chat === false) return chToast('Chat is turned off right now.');
     chBuild(); chHaptic();
     const app = document.getElementById('chatApp');
     if (!CH.open) {
@@ -217,7 +219,7 @@ function chEvent(ev) {
 
 // ---------- Random Chat ----------
 window.chOpenRandom = () => {
-    if (CH.cfg && !CH.cfg.random) return chToast('Random Chat is turned off right now.');
+    if (CH.cfg && CH.cfg.random === false) return chToast('Random Chat is turned off right now.');
     chHaptic(); CH.view = 'rnd'; CH.rnd = { state: 'idle', s: null, msgs: [] }; chShow('chRnd', true); chRndRender();
 };
 async function chRndSync() { const j = await chApi('random/state'); if (j.session) chRndMatched(j.session); else if (j.state === 'idle' && CH.rnd.state !== 'ended' && CH.rnd.state !== 'friends') { CH.rnd.state = 'idle'; chRndRender(); } }
