@@ -59,7 +59,13 @@ function chBuild() {
     ['chInp', 'chrInp'].forEach(id => document.getElementById(id).addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); e.target.form.requestSubmit(); } }));
 }
 window.chGrow = (t) => { t.style.height = 'auto'; t.style.height = Math.min(110, t.scrollHeight) + 'px'; };
-const chShow = (id, on) => { const el = document.getElementById(id); el.classList.toggle('on', on); };
+const chNav = () => {      // bottom menu stays on the chat list, hides under full-screen conversations / sheets
+    const on = (id) => { const e = document.getElementById(id); return !!(e && e.classList.contains('on')); };
+    const b = document.body.classList, open = CH.open;
+    b.toggle('ch-on', open); b.toggle('ch-deep', open && (on('chConv') || on('chRnd') || on('chFind')));
+    const n = document.getElementById('nav-chat'); if (n) n.classList.toggle('on', open && !on('chConv') && !on('chRnd'));
+};
+const chShow = (id, on) => { const el = document.getElementById(id); el.classList.toggle('on', on); chNav(); };
 
 window.openChat = async (opts) => {
     setTimeout(() => { try { if (typeof storyGroups !== 'undefined' && storyGroups.length) renderStoriesBar(); else if (window.loadStories) loadStories(); } catch (e) {} }, 60);
@@ -68,7 +74,7 @@ window.openChat = async (opts) => {
     chBuild(); chHaptic();
     const app = document.getElementById('chatApp');
     if (!CH.open) {
-        CH.open = true; app.classList.remove('hidden'); requestAnimationFrame(() => app.classList.add('on'));
+        CH.open = true; app.classList.remove('hidden'); requestAnimationFrame(() => { app.classList.add('on'); chNav(); });
         if (!openModalsStack.includes('chatApp')) openModalsStack.push('chatApp'); syncBackButton();
         chPoll();
     }
@@ -80,7 +86,7 @@ window.closeChat = () => {
     const app = document.getElementById('chatApp'); if (!app) return;
     if (CH.rnd.state === 'searching' || CH.rnd.state === 'chatting') chApi('random/leave').catch(() => {});
     CH.rnd = { state: 'idle', s: null, msgs: [] };
-    CH.open = false; app.classList.remove('on'); setTimeout(() => { if (!CH.open) app.classList.add('hidden'); }, 320);
+    CH.open = false; app.classList.remove('on'); chNav(); setTimeout(() => { if (!CH.open) app.classList.add('hidden'); }, 320);
     if (CH.ctl) { try { CH.ctl.abort(); } catch (e) {} }
     openModalsStack = openModalsStack.filter(m => m !== 'chatApp'); syncBackButton(); chBgCheck();
 };
@@ -300,10 +306,10 @@ window.chFindFriend = () => {
         o.onclick = (e) => { if (e.target === o) chFindClose(); };
         document.getElementById('chatApp').appendChild(o);
     }
-    requestAnimationFrame(() => o.classList.add('on'));
+    requestAnimationFrame(() => { o.classList.add('on'); chNav(); });
     document.getElementById('chFindQ').value = ''; chFindLoad('');
 };
-window.chFindClose = () => { const o = document.getElementById('chFind'); if (o) o.classList.remove('on'); };
+window.chFindClose = () => { const o = document.getElementById('chFind'); if (o) o.classList.remove('on'); chNav(); };
 window.chFindType = (v) => { clearTimeout(chFindT); chFindT = setTimeout(() => chFindLoad(v.trim()), 300); };
 async function chFindLoad(q) {
     const el = document.getElementById('chFindList'); el.innerHTML = '<div class="ch-load"><i class="fas fa-spinner fa-spin"></i></div>';

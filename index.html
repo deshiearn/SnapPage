@@ -225,16 +225,12 @@
     </div>
 
     <!-- SMALL BOTTOM NAV -->
-    <nav id="bottomNav" class="fixed bottom-4 left-1/2 transform -translate-x-1/2 bottom-nav shadow-2xl rounded-full flex justify-between items-center px-6 py-3 z-40 border border-gray-200">
-        <button onclick="switchTab('home')" class="nav-btn active text-gray-400 transition" id="nav-home"><i class="fas fa-home text-2xl"></i></button>
-        <button onclick="switchTab('shorts')" class="nav-btn text-gray-400 transition" id="nav-shorts"><i class="fas fa-play-circle text-2xl"></i></button>
-        <button onclick="openChat()" class="nav-btn text-gray-400 transition relative" id="nav-chat" aria-label="Chats"><i class="fas fa-comment-dots text-2xl"></i><span id="chatBadge" class="notif-badge hidden">0</span></button>
-        <button id="bellBtn" onclick="openNotifs()" class="nav-btn text-gray-400 transition relative" aria-label="Notifications">
-            <i class="fas fa-bell text-2xl"></i><span id="notifBadge" class="notif-badge hidden">0</span>
-        </button>
-        <button onclick="switchTab('settings')" class="nav-btn text-gray-400 transition" id="nav-settings">
-            <img id="navProfilePic" src="https://ui-avatars.com/api/?name=U" class="w-8 h-8 rounded-full border-2 border-transparent object-cover">
-        </button>
+    <nav id="bottomNav" class="fixed bottom-4 left-1/2 transform -translate-x-1/2 bottom-nav z-40">
+        <button onclick="switchTab('home')" class="nav-btn active" id="nav-home"><i class="fas fa-home"></i><span class="nav-l">Home</span></button>
+        <button onclick="switchTab('shorts')" class="nav-btn" id="nav-shorts"><i class="fas fa-play-circle"></i><span class="nav-l">Reels</span></button>
+        <button onclick="openChat()" class="nav-btn" id="nav-chat" aria-label="Chats"><i class="fas fa-comment-dots"></i><span id="chatBadge" class="notif-badge hidden">0</span><span class="nav-l">Chats</span></button>
+        <button id="bellBtn" onclick="openNotifs()" class="nav-btn" aria-label="Notifications"><i class="fas fa-bell"></i><span id="notifBadge" class="notif-badge hidden">0</span><span class="nav-l">Alerts</span></button>
+        <button onclick="switchTab('settings')" class="nav-btn" id="nav-settings"><img id="navProfilePic" src="https://ui-avatars.com/api/?name=U" class="nav-pic" alt=""><span class="nav-l">Profile</span></button>
     </nav>
 
     <!-- ================= MODALS & BOTTOM SHEETS ================= -->
