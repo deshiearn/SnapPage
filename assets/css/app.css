@@ -1096,7 +1096,8 @@ body{overscroll-behavior-y:none;-webkit-font-smoothing:antialiased;text-renderin
 body:has(#chatApp.on) #bottomNav{z-index:65}
 body:has(#chConv.on) #bottomNav,body:has(#chRnd.on) #bottomNav,body:has(#chFind.on) #bottomNav{z-index:40}
 #chList .ch-group{margin-bottom:110px}
-.ch-find{display:inline-flex;align-items:center;gap:8px;margin-top:18px;padding:11px 22px;border-radius:999px;background:var(--app-accent,#0a84ff);color:#fff;font-weight:700;font-size:15px;transition:transform .12s}
+.ch-find{display:inline-flex;align-items:center;gap:6px;margin-top:12px;padding:7px 14px;border-radius:999px;background:var(--app-accent-tint,rgba(10,132,255,.14));color:var(--app-accent,#0a84ff);font-weight:600;font-size:13px;transition:transform .12s}
+.ch-find i{font-size:12px}
 .ch-find:active{transform:scale(.95)}
 .ch-find-bg{position:absolute;inset:0;z-index:5;background:rgba(0,0,0,0);display:flex;align-items:flex-end;visibility:hidden;transition:background .3s,visibility .3s}
 .ch-find-bg.on{background:rgba(0,0,0,.4);visibility:visible}
