@@ -116,13 +116,13 @@ function buildPostCardHtml(post) {
     // FIXED: Dynamic Level Badge with [Channel] or [User] labels
     const labelBadge = post.type === 'channel'
         ? '<span class="text-[9px] px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 font-bold">Channel</span>'
-        : `<span class="text-[9px] px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-bold">Level ${post.author_level || 1} [User]</span>`;
+        : '';
 
     return `
         <div class="post-card bg-white p-4 rounded-xl shadow-sm border mb-4 fade-in" data-pid="${post.id}" ${(currentUser && String(post.author_id) === String(currentUser.tg_id)) ? '' : `data-view-post="${post.id}"`}>
             <div class="flex justify-between items-center mb-3">
                 <div class="flex items-center space-x-3 cursor-pointer" onclick="openProfile('${post.author_id}')">
-                    <img src="${post.author_photo}" class="w-10 h-10 rounded-full object-cover">
+                    <img src="${post.author_photo}" class="w-10 h-10 rounded-full object-cover" loading="lazy" decoding="async">
                     <div>
                         <h3 class="font-bold text-sm text-gray-900">${post.author_name}${verifiedIcon}</h3>
                         ${labelBadge}${pinnedBadge}${sxPriceBadge(price)}<span class="text-[10px] text-gray-400 ml-1.5"><i class="fas fa-eye"></i> ${post.views || 0}</span>
@@ -146,14 +146,19 @@ function buildPostCardHtml(post) {
 }
 
 // Register window scroll listener for infinite scroll mechanism
+let scrollTick = false;
 window.addEventListener('scroll', () => {
-    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 100) {
+    if (scrollTick) return; scrollTick = true;
+    requestAnimationFrame(() => { scrollTick = false; feedScrollCheck(); });
+}, { passive: true });
+function feedScrollCheck() {
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 400) {
         if (!isLoadingFeed && hasMorePosts) {
             currentPage++;
             loadPosts(currentPage, false);
         }
     }
-});
+}
 
 // ================= Feed tabs (For You / Following) =================
 window.setFeedMode = (mode) => {

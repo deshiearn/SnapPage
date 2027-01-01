@@ -168,7 +168,7 @@ function updateComposerMeta() {
     const u = currentUser || {};
     document.getElementById('cmpAvatar').src = u.photo_url || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(u.name || 'U');
     document.getElementById('cmpName').textContent = u.name || 'You';
-    document.getElementById('cmpMeta').innerHTML = '<i class="fas fa-earth-americas"></i> Public · Level ' + (u.level || 1);
+    document.getElementById('cmpMeta').innerHTML = '<i class="fas fa-earth-americas"></i> Public';
     const go = document.getElementById('submitPostBtn'); if (go) { go.disabled = !postReady(); go.textContent = editModePostId ? 'Save' : 'Post'; }
 }
 window.cmpInsert = (ch) => {
