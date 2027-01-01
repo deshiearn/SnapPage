@@ -226,7 +226,7 @@ window.searchHashtag = (tag) => {
     }
     switchTab('home');
     const input = document.getElementById('homeSearchInput');
-    input.value = '#' + tag; if (window.htExpand) htExpand(true, true);
+    input.value = '#' + tag;
     performHomeSearch('#' + tag);
     try { tg.HapticFeedback.selectionChanged(); } catch (e) {}
 };

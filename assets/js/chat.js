@@ -95,7 +95,7 @@ window.chatWith = (peer) => { closeSheet('profileModalBg', 'profileSheet'); open
 // ---------- list ----------
 async function chLoadThreads() {
     const body = document.getElementById('chListBody');
-    const head = `<button class="ch-rand" onclick="chOpenRandom()"><span class="ch-rand-ic"><i class="fas fa-user-secret"></i></span><span class="ch-rand-t"><b>Chat Stranger</b><small>অচেনা মানুষের সাথে কথা বলুন</small></span><i class="fas fa-chevron-right"></i></button>`;
+    const head = '';
     if (!CH.threads.length) body.innerHTML = head + '<div class="ch-empty"><i class="fas fa-comment-dots"></i><p>Loading…</p></div>';
     const j = await chApi('threads');
     if (j.error) { body.innerHTML = head + `<div class="ch-empty"><i class="fas fa-comment-dots"></i><p>${chEsc(j.error)}</p></div>`; return; }
@@ -104,11 +104,11 @@ async function chLoadThreads() {
 }
 function chDrawThreads() {
     const body = document.getElementById('chListBody');
-    const head = `<button class="ch-rand" onclick="chOpenRandom()"><span class="ch-rand-ic"><i class="fas fa-user-secret"></i></span><span class="ch-rand-t"><b>Chat Stranger</b><small>অচেনা মানুষের সাথে কথা বলুন</small></span><i class="fas fa-chevron-right"></i></button>`;
+    const head = '';
     body.innerHTML = head + (CH.threads.length ? `<div class="ch-group">${CH.threads.map((t, i) => `
       <button class="ch-row" style="animation-delay:${Math.min(i, 10) * 25}ms" onclick="chOpenThread(${t.id})"><img class="ch-ava" loading="lazy" src="${chEsc(chAva(t.peer))}" onerror="this.src='https://ui-avatars.com/api/?name=U'" alt="">
         <span class="ch-rt"><span class="ch-r1"><b>${chEsc(t.peer.name)}</b><em>${chTime(t.at)}</em></span><span class="ch-r2"><span class="${t.unread ? 'ch-prev u' : 'ch-prev'}">${t.mine ? 'You: ' : ''}${chEsc(t.last)}</span>${t.unread ? '<i class="ch-dot"></i>' : ''}</span></span></button>`).join('')}</div>`
-      : '<div class="ch-empty"><i class="fas fa-comment-dots"></i><p>No chats yet</p><small>Open someone\'s profile and tap Message, or try Chat Stranger.</small></div>');
+      : '<div class="ch-empty"><i class="fas fa-comment-dots"></i><p>No chats yet</p><small>Start a conversation with someone new</small><button class="ch-find" onclick="chFindFriend()"><i class="fas fa-user-plus"></i> Find Friend</button></div>');
 }
 
 // ---------- conversation ----------
@@ -282,3 +282,30 @@ function chRndRender() {
     }
 }
 window.chRndToDm = () => { const p = CH.rnd.peer; CH.rnd = { state: 'idle', s: null, msgs: [] }; chShow('chRnd', false); CH.view = 'list'; if (p) chOpenPeer(p.id); };
+
+// ---------- Find Friend: bottom popup with the 50 most recently active people + search ----------
+const chAgo = (d) => { if (!d) return ''; const days = Math.floor((Date.now() - new Date(d + 'T00:00:00Z')) / 86400000); return days <= 0 ? 'active today' : days === 1 ? 'active yesterday' : `active ${days} days ago`; };
+let chFindT = null;
+window.chFindFriend = () => {
+    let o = document.getElementById('chFind');
+    if (!o) {
+        o = document.createElement('div'); o.id = 'chFind'; o.className = 'ch-find-bg';
+        o.innerHTML = `<div class="ch-find-box"><div class="ch-grab"></div><div class="ch-find-head"><b>Find Friend</b><button class="ch-ib" onclick="chFindClose()" aria-label="Close"><i class="fas fa-xmark"></i></button></div>
+          <div class="ch-find-s"><i class="fas fa-search"></i><input id="chFindQ" placeholder="Search people" oninput="chFindType(this.value)" autocomplete="off"></div><div id="chFindList" class="ch-find-list"></div></div>`;
+        o.onclick = (e) => { if (e.target === o) chFindClose(); };
+        document.getElementById('chatApp').appendChild(o);
+    }
+    requestAnimationFrame(() => o.classList.add('on'));
+    document.getElementById('chFindQ').value = ''; chFindLoad('');
+};
+window.chFindClose = () => { const o = document.getElementById('chFind'); if (o) o.classList.remove('on'); };
+window.chFindType = (v) => { clearTimeout(chFindT); chFindT = setTimeout(() => chFindLoad(v.trim()), 300); };
+async function chFindLoad(q) {
+    const el = document.getElementById('chFindList'); el.innerHTML = '<div class="ch-load"><i class="fas fa-spinner fa-spin"></i></div>';
+    const j = await chApi('people', { q });
+    if (j.error) { el.innerHTML = `<div class="ch-empty"><p>${chEsc(j.error)}</p></div>`; return; }
+    el.innerHTML = (j.users || []).length ? j.users.map(u => `<button class="ch-row" onclick="chFindPick('${u.id}')"><img class="ch-ava" loading="lazy" src="${chEsc(chAva(u))}" onerror="this.src='https://ui-avatars.com/api/?name=U'" alt=""><span class="ch-rt"><span class="ch-r1"><b>${chEsc(u.name)}${u.verified ? ' <i class="fas fa-circle-check" style="color:#0a84ff;font-size:13px"></i>' : ''}</b></span><span class="ch-prev">${u.username ? '@' + chEsc(u.username) + ' · ' : ''}${chAgo(u.last)}</span></span></button>`).join('') : '<div class="ch-empty"><p>No one found</p></div>';
+}
+window.chFindPick = (id) => { chFindClose(); openChat({ peer: String(id) }); };
+// tapping another tab in the bottom menu leaves Chats
+(function () { const o = window.switchTab; if (o) window.switchTab = function () { if (CH.open) closeChat(); return o.apply(this, arguments); }; })();

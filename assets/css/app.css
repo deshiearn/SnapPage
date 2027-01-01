@@ -1049,17 +1049,13 @@ img.ce.fdpill{width:1.3em;height:1.3em;vertical-align:-.3em}
 .pm-note{font-size:12px;opacity:.75;margin:8px 0}
 
 
-/* ---- Home top: stories + collapsible search ---- */
-.ht{display:flex;flex-direction:column}
-.ht-search{max-height:0;opacity:0;overflow:hidden;transform:translateY(-8px);transition:max-height .32s cubic-bezier(.2,.8,.2,1),opacity .24s,transform .32s cubic-bezier(.2,.8,.2,1),margin .32s}
-.ht.open .ht-search{max-height:52px;opacity:1;transform:none;margin-bottom:10px;overflow:visible}
-.ht-row{display:flex;align-items:center;gap:10px}
-.ht-btn{flex:none;width:42px;height:42px;border-radius:50%;background:var(--app-surface,#fff);color:var(--app-accent,#0a84ff);display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.1);transition:width .3s cubic-bezier(.2,.8,.2,1),opacity .2s,margin .3s,transform .12s;overflow:hidden}
-.ht-btn:active{transform:scale(.9)}
-.ht.open .ht-btn{width:0;opacity:0;margin-right:-10px;pointer-events:none}
-.ch-str{display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:var(--app-accent-tint,rgba(10,132,255,.14));color:var(--app-accent,#0a84ff);font-weight:700;font-size:13px;transition:transform .12s}
-.ch-str:active{transform:scale(.94)}
-
+/* ---- Home top: search bar, then a compact Telegram-style story row (own story first) ---- */
+.ht{display:flex;flex-direction:column;gap:10px}
+.ht-row{display:flex;align-items:center}
+#storiesBar{gap:10px!important}
+.story-item{width:60px!important}.story-ring{width:56px!important;height:56px!important;padding:2.5px!important}
+.story-plus{top:34px!important;width:18px!important;height:18px!important;font-size:9px!important}
+.story-item span{font-size:11px!important;margin-top:3px!important}
 /* ---- iOS-style screens (Pages & Blogs) ---- */
 .pg-card{background:var(--app-surface,#fff);border-radius:14px;padding:14px;margin-bottom:10px;cursor:pointer;transition:transform .12s,background .12s}.pg-card:active{transform:scale(.985);background:var(--app-surface2,#eee)}
 .pg-card h3{font-weight:700;font-size:16px;margin:6px 0 4px;line-height:1.3}.pg-card p{font-size:14px;color:var(--app-hint,#8e8e93);line-height:1.4}.pg-card small{color:var(--app-hint,#8e8e93);font-size:12px}
@@ -1094,5 +1090,23 @@ body{overscroll-behavior-y:none;-webkit-font-smoothing:antialiased;text-renderin
 #feed,.pg-body,.ch-scroll{transform:translateZ(0)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 #chList .ch-bar{display:grid;grid-template-columns:1fr auto 1fr}#chList .ch-bar>:first-child{justify-self:start}#chList .ch-bar>:last-child{justify-self:end}#chList .ch-bar .ch-title{text-align:center}
-.ht-btn{align-self:flex-start;margin-top:10px}
 #feedTabs{overflow-x:auto;scrollbar-width:none}#feedTabs::-webkit-scrollbar{display:none}#feedTabs .feed-chip{white-space:nowrap;flex:none}
+
+/* ---- Chat keeps the bottom menu on the list; conversations / sheets go full screen ---- */
+body:has(#chatApp.on) #bottomNav{z-index:65}
+body:has(#chConv.on) #bottomNav,body:has(#chRnd.on) #bottomNav,body:has(#chFind.on) #bottomNav{z-index:40}
+#chList .ch-group{margin-bottom:110px}
+.ch-find{display:inline-flex;align-items:center;gap:8px;margin-top:18px;padding:11px 22px;border-radius:999px;background:var(--app-accent,#0a84ff);color:#fff;font-weight:700;font-size:15px;transition:transform .12s}
+.ch-find:active{transform:scale(.95)}
+.ch-find-bg{position:absolute;inset:0;z-index:5;background:rgba(0,0,0,0);display:flex;align-items:flex-end;visibility:hidden;transition:background .3s,visibility .3s}
+.ch-find-bg.on{background:rgba(0,0,0,.4);visibility:visible}
+.ch-find-box{width:100%;height:82%;background:var(--app-bg,#f2f2f7);border-radius:22px 22px 0 0;display:flex;flex-direction:column;transform:translateY(100%);transition:transform .34s cubic-bezier(.2,.8,.2,1);will-change:transform}
+.ch-find-bg.on .ch-find-box{transform:none}
+.ch-grab{width:38px;height:5px;border-radius:3px;background:rgba(127,127,127,.4);margin:8px auto 0}
+.ch-find-head{display:flex;align-items:center;justify-content:space-between;padding:6px 8px 4px 18px;font-size:17px}
+.ch-find-s{display:flex;align-items:center;gap:8px;margin:4px 14px 8px;padding:0 12px;height:38px;border-radius:12px;background:var(--app-surface,#fff);color:var(--app-hint,#8e8e93)}
+.ch-find-s input{flex:1;background:transparent;border:0;outline:0;font-size:16px;color:var(--app-text,#000)}
+.ch-find-list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;margin:0 12px 12px;border-radius:14px;background:var(--app-surface,#fff)}
+.ch-find-list .ch-row{animation:none}
+.ch-str{display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:var(--app-accent-tint,rgba(10,132,255,.14));color:var(--app-accent,#0a84ff);font-weight:700;font-size:13px;transition:transform .12s;margin-right:4px}
+.ch-str:active{transform:scale(.94)}
