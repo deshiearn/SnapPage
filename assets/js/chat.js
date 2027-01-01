@@ -1,7 +1,7 @@
 'use strict';
 // ================= Chat: direct messages + Random Chat (iOS Messages style) =================
 // Realtime uses one long-poll request (/api/chat/poll) that only runs while the chat screen is open.
-const CH = { cfg: null, open: false, view: 'list', threads: [], cur: null, msgs: [], more: false, cursor: undefined, polling: false, ctl: null, unread: 0, rnd: { state: 'idle', s: null, msgs: [] }, bg: null };
+const CH = { filter: 'all', cfg: null, open: false, view: 'list', threads: [], cur: null, msgs: [], more: false, cursor: undefined, polling: false, ctl: null, unread: 0, rnd: { state: 'idle', s: null, msgs: [] }, bg: null };
 const chEsc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const chApi = async (path, body) => {
     const r = await fetch('/api/chat/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: tgAuth(), ...(body || {}) }) });
@@ -41,8 +41,10 @@ function chBuild() {
     if (document.getElementById('chatApp')) return;
     const d = document.createElement('div'); d.id = 'chatApp'; d.className = 'ch-app hidden';
     d.innerHTML = `
-      <section id="chList" class="ch-page"><header class="ch-bar"><button class="ch-ib" onclick="closeChat()" aria-label="Close"><i class="fas fa-xmark"></i></button><div class="ch-title">Chats</div><button class="ch-str" onclick="chOpenRandom()" aria-label="Chat Stranger"><i class="fas fa-user-secret"></i> Stranger</button></header>
-        <div id="chListBody" class="ch-scroll"></div></section>
+      <section id="chList" class="ch-page"><header class="ch-bar"><span class="ch-ib"></span><div class="ch-title">Chats</div><span class="ch-rt2"><button class="ch-ib" onclick="chOpenRandom()" aria-label="Chat Stranger"><i class="fas fa-user-secret"></i></button><button class="ch-ib" onclick="chFindFriend()" aria-label="New chat"><i class="fas fa-pen"></i></button></span></header>
+        <div class="ch-scroll" id="chScroll"><div class="ch-stories"><div id="storiesBar" class="no-scrollbar"></div></div>
+        <div class="ch-filter"><button id="chF-all" class="on" onclick="chFilter('all')">All</button><button id="chF-unread" onclick="chFilter('unread')">Unread</button><button onclick="chOpenRandom()">Stranger</button></div>
+        <div id="chListBody"></div></div></section>
       <section id="chConv" class="ch-page ch-right"><header class="ch-bar ch-bar-c"><button class="ch-ib" onclick="chBack()" aria-label="Back"><i class="fas fa-chevron-left"></i></button>
           <button class="ch-peer" onclick="chPeerProfile()"><img id="chcAva" class="ch-ava-s" alt=""><span id="chcName"></span></button>
           <button class="ch-ib" onclick="chConvMenu()" aria-label="More"><i class="fas fa-ellipsis"></i></button></header>
@@ -60,6 +62,7 @@ window.chGrow = (t) => { t.style.height = 'auto'; t.style.height = Math.min(110,
 const chShow = (id, on) => { const el = document.getElementById(id); el.classList.toggle('on', on); };
 
 window.openChat = async (opts) => {
+    setTimeout(() => { try { if (typeof storyGroups !== 'undefined' && storyGroups.length) renderStoriesBar(); else if (window.loadStories) loadStories(); } catch (e) {} }, 60);
     if (!CH.cfg) await initChat();
     if (CH.cfg && CH.cfg.chat === false) return chToast('Chat is turned off right now.');
     chBuild(); chHaptic();
@@ -102,13 +105,15 @@ async function chLoadThreads() {
     CH.threads = j.threads || []; CH.unread = CH.threads.filter(t => t.unread > 0).length; chBadge();
     chDrawThreads();
 }
+window.chFilter = (f) => { CH.filter = f; ['all', 'unread'].forEach(k => document.getElementById('chF-' + k).classList.toggle('on', k === f)); chDrawThreads(); };
 function chDrawThreads() {
     const body = document.getElementById('chListBody');
     const head = '';
-    body.innerHTML = head + (CH.threads.length ? `<div class="ch-group">${CH.threads.map((t, i) => `
+    const list = CH.filter === 'unread' ? CH.threads.filter(t => t.unread > 0) : CH.threads;
+    body.innerHTML = head + (list.length ? `<div class="ch-group">${list.map((t, i) => `
       <button class="ch-row" style="animation-delay:${Math.min(i, 10) * 25}ms" onclick="chOpenThread(${t.id})"><img class="ch-ava" loading="lazy" src="${chEsc(chAva(t.peer))}" onerror="this.src='https://ui-avatars.com/api/?name=U'" alt="">
-        <span class="ch-rt"><span class="ch-r1"><b>${chEsc(t.peer.name)}</b><em>${chTime(t.at)}</em></span><span class="ch-r2"><span class="${t.unread ? 'ch-prev u' : 'ch-prev'}">${t.mine ? 'You: ' : ''}${chEsc(t.last)}</span>${t.unread ? '<i class="ch-dot"></i>' : ''}</span></span></button>`).join('')}</div>`
-      : '<div class="ch-empty"><i class="fas fa-comment-dots"></i><p>No chats yet</p><small>Start a conversation with someone new</small><button class="ch-find" onclick="chFindFriend()"><i class="fas fa-user-plus"></i> Find Friend</button></div>');
+        <span class="ch-rt"><span class="ch-r1"><b>${chEsc(t.peer.name)}</b><em>${chTime(t.at)}</em></span><span class="ch-r2"><span class="${t.unread ? 'ch-prev u' : 'ch-prev'}">${t.mine ? 'You: ' : ''}${chEsc(t.last)}</span>${t.unread ? `<i class="ch-badge">${typeof t.unread === 'number' ? (t.unread > 99 ? '99+' : t.unread) : ''}</i>` : ''}</span></span></button>`).join('')}</div>`
+      : `<div class="ch-empty"><i class="fas fa-comment-dots"></i><p>${CH.filter === 'unread' ? 'No unread chats' : 'No chats yet'}</p><small>Start a conversation with someone new</small><button class="ch-find" onclick="chFindFriend()"><i class="fas fa-user-plus"></i> Find Friend</button></div>`);
 }
 
 // ---------- conversation ----------
