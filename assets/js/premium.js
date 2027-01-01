@@ -32,6 +32,14 @@
         el.innerHTML = act + `<p style="margin:6px 0 10px">Get the full SnapPages experience:</p>` + perks.map(r => `<div class="perk-row on"><span class="perk-ic"><i class="fas ${r[0]}"></i></span><span class="perk-t">${r[1]}</span></div>`).join('') +
             `<div class="pm-plans">${plans}</div>` + pay;
     }
+    // App version row (Me tab): web build + server build
+    const RELEASE = '2.0', build = () => (document.getElementById('appVersion') || {}).textContent || '';
+    const mv = document.getElementById('meVer'); if (mv) mv.textContent = RELEASE;
+    window.showAppVersion = async () => {
+        let srv = '';
+        try { const j = await (await fetch('/api/version', { cache: 'no-store' })).json(); srv = j.commit || ''; } catch (e) {}
+        tg.showAlert(`SnapPages ${RELEASE}\nApp build: ${build().slice(0, 8) || '-'}\nServer build: ${srv || '-'}`);
+    };
     window.openPremium = async () => {
         document.getElementById('legalTitle').textContent = 'SnapPages Premium';
         document.getElementById('legalBody').innerHTML = '<p class="rf-empty">Loading…</p>';

@@ -9,6 +9,10 @@ const chApi = async (path, body) => {
     if (j.off && window.showFeatureOff) showFeatureOff(path.startsWith('random') ? 'random' : 'chat');
     return j;
 };
+const CE_RE = /\[\[ce:(\d{5,30})\]\]/g;
+const chRich = (t) => chEsc(t).replace(CE_RE, (m, id) => `<img class="ce ch-ce" src="/api/customEmoji/${id}" alt="⭐" loading="lazy" decoding="async">`);
+const chPlain = (t) => String(t || '').replace(CE_RE, '⭐');
+const chIsJumbo = (t) => /^(?:\s*(?:\[\[ce:\d{5,30}\]\]|\p{Extended_Pictographic}\uFE0F?)\s*){1,3}$/u.test(t);
 const chAva = (p) => (p && p.photo) || `https://ui-avatars.com/api/?name=${encodeURIComponent((p && p.name) || 'U')}&background=random&color=fff`;
 const chHaptic = (k) => { try { tg.HapticFeedback.impactOccurred(k || 'light'); } catch (e) {} };
 const chToast = (m) => { try { showAlert(m); } catch (e) { alert(m); } };
@@ -50,7 +54,7 @@ function chBuild() {
           <button class="ch-ib" onclick="chConvMenu()" aria-label="More"><i class="fas fa-ellipsis"></i></button></header>
         <div id="chMsgs" class="ch-scroll ch-msgs" onscroll="chMsgScroll(this)"></div>
         <div id="chBlockedBar" class="ch-blocked hidden">You blocked this user. <button onclick="chToggleBlock()">Unblock</button></div>
-        <form id="chBar" class="ch-input" onsubmit="return chSend(event)"><textarea id="chInp" rows="1" maxlength="1000" placeholder="Message" oninput="chGrow(this)"></textarea><button id="chSendBtn" type="submit" class="ch-send" aria-label="Send"><i class="fas fa-arrow-up"></i></button></form></section>
+        <div id="chEmo" class="ch-emo"></div><form id="chBar" class="ch-input" onsubmit="return chSend(event)"><button type="button" class="ch-emb" onclick="chEmoToggle()" aria-label="Emoji">🙂</button><textarea id="chInp" rows="1" maxlength="1000" placeholder="Message" oninput="chGrow(this)"></textarea><button id="chSendBtn" type="submit" class="ch-send" aria-label="Send"><i class="fas fa-arrow-up"></i></button></form></section>
       <section id="chRnd" class="ch-page ch-up"><header class="ch-bar ch-bar-c"><button class="ch-ib" onclick="chBack()" aria-label="Back"><i class="fas fa-chevron-left"></i></button><div class="ch-title" id="chrTitle">Chat Stranger</div>
           <button class="ch-ib" id="chrMenu" onclick="chRndMenu()" aria-label="More"><i class="fas fa-ellipsis"></i></button></header>
         <div id="chrBody" class="ch-rbody"></div>
@@ -118,7 +122,7 @@ function chDrawThreads() {
     const list = CH.filter === 'unread' ? CH.threads.filter(t => t.unread > 0) : CH.threads;
     body.innerHTML = head + (list.length ? `<div class="ch-group">${list.map((t, i) => `
       <button class="ch-row" style="animation-delay:${Math.min(i, 10) * 25}ms" onclick="chOpenThread(${t.id})"><img class="ch-ava" loading="lazy" src="${chEsc(chAva(t.peer))}" onerror="this.src='https://ui-avatars.com/api/?name=U'" alt="">
-        <span class="ch-rt"><span class="ch-r1"><b>${chEsc(t.peer.name)}</b><em>${chTime(t.at)}</em></span><span class="ch-r2"><span class="${t.unread ? 'ch-prev u' : 'ch-prev'}">${t.mine ? 'You: ' : ''}${chEsc(t.last)}</span>${t.unread ? `<i class="ch-badge">${typeof t.unread === 'number' ? (t.unread > 99 ? '99+' : t.unread) : ''}</i>` : ''}</span></span></button>`).join('')}</div>`
+        <span class="ch-rt"><span class="ch-r1"><b>${chEsc(t.peer.name)}</b><em>${chTime(t.at)}</em></span><span class="ch-r2"><span class="${t.unread ? 'ch-prev u' : 'ch-prev'}">${t.mine ? 'You: ' : ''}${chEsc(chPlain(t.last))}</span>${t.unread ? `<i class="ch-badge">${typeof t.unread === 'number' ? (t.unread > 99 ? '99+' : t.unread) : ''}</i>` : ''}</span></span></button>`).join('')}</div>`
       : `<div class="ch-empty"><i class="fas fa-comment-dots"></i><p>${CH.filter === 'unread' ? 'No unread chats' : 'No chats yet'}</p><small>Start a conversation with someone new</small><button class="ch-find" onclick="chFindFriend()"><i class="fas fa-user-plus"></i> Find Friend</button></div>`);
 }
 
@@ -147,9 +151,11 @@ function chMsgHtml(m, i, arr, readIdx) {
     const prev = arr[i - 1], next = arr[i + 1];
     const gap = !prev || new Date(m.at) - new Date(prev.at) > 15 * 60000;
     const first = gap || prev.mine !== m.mine, last = !next || next.mine !== m.mine || new Date(next.at) - new Date(m.at) > 15 * 60000;
-    return (gap ? `<div class="ch-time">${chTime(m.at)}</div>` : '') + `<div class="ch-b ${m.mine ? 'me' : 'th'} ${first ? 'f' : ''} ${last ? 'l' : ''} ${m.pending ? 'pend' : ''}" data-id="${m.id || ''}">${chEsc(m.body)}</div>` + (m.mine && i === readIdx ? '<div class="ch-read">Read</div>' : '');
+    return (gap ? `<div class="ch-time">${chTime(m.at)}</div>` : '') + `<div class="ch-b ${m.mine ? 'me' : 'th'} ${first ? 'f' : ''} ${last ? 'l' : ''} ${m.pending ? 'pend' : ''} ${chIsJumbo(m.body) ? 'jumbo' : ''}" data-id="${m.id || ''}">${chRich(m.body)}</div>` + (m.mine && i === readIdx ? '<div class="ch-read">Read</div>' : '');
 }
 function chDrawMsgs(bottom) {
+    const clr = CH.cur ? parseInt(localStorage.getItem('chClr_' + CH.cur.id) || '0') : 0;
+    if (clr) CH.msgs = CH.msgs.filter(m => !m.id || m.id > clr);
     const el = document.getElementById('chMsgs'), prevH = el.scrollHeight;
     if (!CH.msgs.length) { el.innerHTML = `<div class="ch-empty"><img class="ch-ava big" src="${chEsc(chAva(CH.cur.peer))}" alt=""><p>${chEsc(CH.cur.peer.name)}</p><small>Say hello 👋</small></div>`; return; }
     const lastMine = CH.msgs.map(m => m.mine).lastIndexOf(true);
@@ -183,12 +189,30 @@ window.chPeerProfile = () => { if (CH.cur && window.openProfile) { chHaptic(); o
 window.chConvMenu = () => {
     if (!CH.cur) return;
     const blocked = CH.cur.blocked;
-    if (tg.showPopup) tg.showPopup({ title: CH.cur.peer.name, message: 'Chat options', buttons: [{ id: 'block', type: blocked ? 'default' : 'destructive', text: blocked ? 'Unblock' : 'Block' }, { id: 'report', type: 'destructive', text: 'Report' }, { type: 'cancel' }] }, (id) => { if (id === 'block') chToggleBlock(); if (id === 'report') chReport(); });
+    chSheet(CH.cur.peer.name, [
+        ['fa-user', 'View profile', 'chPeerProfile()', ''],
+        ['fa-xmark', 'Clear history', 'chClearHistory()', ''],
+        ['fa-user-secret', blocked ? 'Unblock user' : 'Block user', 'chToggleBlock()', 'red'],
+        ['fa-flag', 'Report', 'chReport()', 'red']
+    ]);
 };
+window.chClearHistory = () => {
+    if (!CH.cur || !confirm('Clear this chat from your screen? (the other person keeps their copy)')) return;
+    const last = CH.msgs.reduce((m, x) => Math.max(m, x.id || 0), 0); localStorage.setItem('chClr_' + CH.cur.id, String(last)); CH.msgs = []; chDrawMsgs(true); chToast('History cleared');
+};
+// iOS action sheet inside the chat screen
+window.chSheet = (title, items) => {
+    let o = document.getElementById('chAct');
+    if (!o) { o = document.createElement('div'); o.id = 'chAct'; o.className = 'ch-find-bg'; o.onclick = (e) => { if (e.target === o) chSheetClose(); }; document.getElementById('chatApp').appendChild(o); }
+    o.innerHTML = `<div class="ch-act-box"><div class="ch-act-g"><div class="ch-act-t">${chEsc(title)}</div>${items.map(i => `<button class="${i[3]}" onclick="chSheetClose();${i[2]}"><i class="fas ${i[0]}"></i>${i[1]}</button>`).join('')}</div><div class="ch-act-g"><button onclick="chSheetClose()"><b>Cancel</b></button></div></div>`;
+    requestAnimationFrame(() => { o.classList.add('on'); chNav(); });
+};
+window.chSheetClose = () => { const o = document.getElementById('chAct'); if (o) o.classList.remove('on'); setTimeout(chNav, 0); };
 window.chToggleBlock = async () => {
     const on = !CH.cur.blocked; const j = await chApi('block', { peer: CH.cur.peer.id, on });
     if (j.error) return chToast(j.error); CH.cur.blocked = on; chBlockedUi(); chToast(on ? 'User blocked' : 'User unblocked');
 };
+window.chReport = chReport;
 async function chReport() { const j = await chApi('report', { thread: CH.cur.id }); chToast(j.error || 'Reported. Thank you.'); }
 
 // ---------- realtime ----------
@@ -320,3 +344,30 @@ async function chFindLoad(q) {
 window.chFindPick = (id) => { chFindClose(); openChat({ peer: String(id) }); };
 // tapping another tab in the bottom menu leaves Chats
 (function () { const o = window.switchTab; if (o) window.switchTab = function () { if (CH.open) closeChat(); return o.apply(this, arguments); }; })();
+
+// ---------- emoji picker (standard + Premium custom emoji packs) ----------
+const CH_EMO = { '😀': '😀 😃 😄 😁 😆 😅 🤣 😂 🙂 😉 😊 😇 🥰 😍 🤩 😘 😋 😛 😜 🤪 🤗 🤔 🤭 😐 😏 😒 🙄 😬 😌 😔 😴 🤤 😷 🤒 🥵 🥶 🥴 😵 🤯 🤠 🥳 😎 🤓 😕 😟 🙁 😮 😲 🥺 😢 😭 😱 😖 😞 😤 😡 🤬 😈 💀 💩 🤡 👻 👽 🤖',
+  '👍': '👍 👎 👌 ✌️ 🤞 🤟 🤘 🤙 👈 👉 👆 👇 ✋ 🤚 👋 👏 🙌 🤝 🙏 💪 🫶 ❤️ 🧡 💛 💚 💙 💜 🖤 🤍 💔 ❤️‍🔥 💕 💞 💓 💗 💖 💘 💯 💥 💫 ✨ 🔥 ⭐ 🌟 🎉 🎊 🎁 🏆 👑',
+  '🐶': '🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🙈 🙉 🙊 🐔 🐧 🐦 🦆 🦅 🦉 🦇 🐺 🐴 🦄 🐝 🦋 🐌 🐞 🐢 🐍 🐙 🐬 🐳 🦈 🌸 🌹 🌻 🌈 ☀️ 🌙 ⭐ ⚡ ❄️ 🌊',
+  '🍕': '🍏 🍎 🍐 🍊 🍋 🍌 🍉 🍇 🍓 🍒 🍑 🥭 🍍 🥥 🥑 🍅 🥕 🌽 🍔 🍟 🍕 🌭 🥪 🌮 🍜 🍣 🍩 🍪 🎂 🍰 🍫 🍬 🍭 ☕ 🍵 🥤 🍺 🍷',
+  '⚽': '⚽ 🏀 🏈 ⚾ 🎾 🏐 🎱 🏓 🥊 🎮 🎯 🎲 🎸 🎹 🎧 🎤 🎬 📷 📱 💻 ⌚ 💡 🔑 🔒 💰 💎 🚗 🚕 🚀 ✈️ 🏠 ⏰ 📌 📎 ✏️ 📚 ✅ ❌ ❗ ❓ ➕ ➖' };
+let chEmoTab = '😀', chPacks = null;
+window.chEmoToggle = () => {
+    const el = document.getElementById('chEmo'); const on = !el.classList.contains('on'); el.classList.toggle('on', on); chHaptic('light');
+    if (on) chEmoDraw();
+};
+function chEmoDraw() {
+    const el = document.getElementById('chEmo'), tabs = Object.keys(CH_EMO);
+    const tabHtml = tabs.map(t => `<button class="${t === chEmoTab ? 'on' : ''}" onclick="chEmoTabSet('${t}')">${t}</button>`).join('') + `<button class="${chEmoTab === 'prem' ? 'on' : ''}" onclick="chEmoTabSet('prem')"><i class="fas fa-crown" style="color:#a855f7"></i></button>`;
+    let body = '';
+    if (chEmoTab === 'prem') {
+        if (!chPacks) { body = '<div class="ch-load"><i class="fas fa-spinner fa-spin"></i></div>'; chApi('emojiPacks').then(j => { chPacks = j.error ? { packs: [], premium: false } : j; chEmoDraw(); }); }
+        else if (!chPacks.premium) body = '<div class="ch-emo-msg"><b>👑 Premium emoji</b><small>Animated emoji for Premium members</small><button class="ch-find" onclick="chEmoToggle();openPremium()">Get Premium</button></div>';
+        else if (!chPacks.packs.length) body = '<div class="ch-emo-msg"><small>No premium emoji packs added yet.</small></div>';
+        else body = chPacks.packs.map(p => `<div class="ch-emo-h">${chEsc(p.title)}</div><div class="ch-emo-g">${p.items.map(x => `<button onclick="chSendCE('${x.id}')"><img class="ce" src="/api/customEmoji/${x.id}" alt="${chEsc(x.e)}" loading="lazy" decoding="async"></button>`).join('')}</div>`).join('');
+    } else body = `<div class="ch-emo-g">${CH_EMO[chEmoTab].split(' ').map(e => `<button onclick="chEmoAdd('${e}')">${e}</button>`).join('')}</div>`;
+    el.innerHTML = `<div class="ch-emo-tabs">${tabHtml}</div><div class="ch-emo-body">${body}</div>`;
+}
+window.chEmoTabSet = (t) => { chEmoTab = t; chEmoDraw(); chHaptic('light'); };
+window.chEmoAdd = (e) => { const i = document.getElementById('chInp'); const a = i.selectionStart || i.value.length; i.value = i.value.slice(0, a) + e + i.value.slice(i.selectionEnd || a); i.selectionStart = i.selectionEnd = a + e.length; chGrow(i); };
+window.chSendCE = (id) => { const i = document.getElementById('chInp'), keep = i.value; i.value = `[[ce:${id}]]`; chSend({ preventDefault() {} }); i.value = keep; chGrow(i); };
