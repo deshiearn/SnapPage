@@ -1,5 +1,5 @@
 // ===== Pages & Blogs: Premium users create a page (name, photo, social links) and publish articles =====
-function register({ app, supabase, validateTGData, isRealTgId }) {
+function register({ app, supabase, validateTGData, isRealTgId, uploadImage }) {
     const founder = () => String(process.env.FOUNDER_ID || '7767338426');
     const clean = (t, n) => String(t == null ? '' : t).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, n);
     const okUrl = (u) => /^https:\/\/[^\s<>"']{3,300}$/i.test(u);
@@ -58,8 +58,13 @@ function register({ app, supabase, validateTGData, isRealTgId }) {
             if (!(await isPremium(me))) return res.status(402).json({ error: 'Pages are a Premium feature.', needPremium: true });
             const name = clean(req.body.name, 60); if (name.length < 2) return res.status(400).json({ error: 'Page name is too short.' });
             const links = (Array.isArray(req.body.links) ? req.body.links : []).slice(0, 6).map(l => ({ label: clean(l && l.label, 24), url: clean(l && l.url, 300) })).filter(l => okUrl(l.url));
-            let photo = clean(req.body.photo, 300); if (photo && !okUrl(photo)) photo = '';
-            const row = { owner_id: me, name, bio: clean(req.body.bio, 300), photo_url: photo || null, links };
+            const row = { owner_id: me, name, bio: clean(req.body.bio, 300), links };
+            if (typeof req.body.photoBase64 === 'string' && req.body.photoBase64.length > 100) {
+                if (req.body.photoBase64.length > 2500000) return res.status(413).json({ error: 'Photo is too large.' });
+                const url = uploadImage ? await uploadImage(req.body.photoBase64) : null;
+                if (!url) return res.status(500).json({ error: 'Photo upload failed. Please try again.' });
+                row.photo_url = url;
+            }
             const { data: ex } = await supabase.from('pages').select('id').eq('owner_id', me).maybeSingle();
             const r = ex ? await supabase.from('pages').update(row).eq('id', ex.id).select('id').single() : await supabase.from('pages').insert([row]).select('id').single();
             if (r.error) throw r.error;

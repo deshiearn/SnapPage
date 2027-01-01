@@ -95,12 +95,17 @@
     <!-- MAIN TABS -->
     <!-- Home Tab -->
     <main id="tab-home" class="p-4 max-w-lg mx-auto space-y-4 fade-in">
-        <div class="relative">
+        <div id="homeTop" class="ht">
+            <div class="ht-search"><div class="relative">
             <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
             <input type="text" id="homeSearchInput" class="w-full bg-white border rounded-full pl-9 pr-9 py-2 text-sm outline-none shadow-sm" data-i18n-ph="search_ph" placeholder="Search posts, videos & people...">
             <button id="homeSearchClearBtn" onclick="clearHomeSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-gray-400"><i class="fas fa-times-circle"></i></button>
+            </div></div>
+            <div class="ht-row">
+                <button id="htBtn" class="ht-btn" onclick="htExpand(true)" aria-label="Search"><i class="fas fa-search"></i></button>
+                <div id="storiesBar" class="flex gap-3 overflow-x-auto no-scrollbar pb-1 flex-1 min-w-0"></div>
+            </div>
         </div>
-        <div id="storiesBar" class="flex gap-3 overflow-x-auto no-scrollbar pb-1"></div>
         <section id="topReels" class="hidden tr-wrap">
             <div class="tr-head"><span class="tr-title"><i class="fas fa-fire"></i> Top Reels</span><button onclick="switchTab('shorts')" class="tr-all">See all <i class="fas fa-chevron-right"></i></button></div>
             <div id="trRail" class="tr-rail no-scrollbar"></div>
@@ -162,7 +167,7 @@
                 <img id="settingsProfilePic" src="https://ui-avatars.com/api/?name=U" class="tgme-avatar">
             </button>
             <h3 id="settingsProfileName" class="tgme-name">Telegram User</h3>
-            <p class="tgme-sub"><span id="settingsProfileLevel">Level 1</span><span id="settingsProfileUsername" class="tgme-handle"></span><span id="settingsStreak" class="hidden tgme-streak"></span></p>
+            <p class="tgme-sub"><span id="settingsProfileLevel"></span><span id="settingsProfileUsername" class="tgme-handle"></span><span id="settingsStreak" class="hidden tgme-streak"></span></p>
         </div>
 
         <div class="tgme-body">
@@ -178,7 +183,6 @@
                 <button onclick="openMonet()" class="tgme-row"><span class="tg-ic" style="background:linear-gradient(135deg,#34c759,#0a84ff)"><i class="fas fa-sack-dollar"></i></span><span class="tgme-label">Monetization &amp; Earn</span><span class="tgi-val" id="meMonetVal">&nbsp;</span><i class="fas fa-chevron-right tgme-chev"></i></button>
                 <button onclick="openMyPage()" class="tgme-row"><span class="tg-ic" style="background:linear-gradient(135deg,#f97316,#ef4444)"><i class="fas fa-newspaper"></i></span><span class="tgme-label">Create Pages</span><i class="fas fa-chevron-right tgme-chev"></i></button>
                 <button onclick="openPremium()" class="tgme-row"><span class="tg-ic" style="background:linear-gradient(135deg,#a855f7,#0a84ff)"><i class="fas fa-crown"></i></span><span class="tgme-label">SnapPages Premium</span><i class="fas fa-chevron-right tgme-chev"></i></button>
-                <button onclick="openReferSheet()" class="tgme-row"><span class="tg-ic" style="background:#22c55e"><i class="fas fa-gift"></i></span><span class="tgme-label" data-i18n="invite">Invite Friends</span><i class="fas fa-chevron-right tgme-chev"></i></button>
                 <button id="adminPanelBtn" onclick="goToAdminPanel()" class="tgme-row hidden"><span class="tg-ic" style="background:#ef4444"><i class="fas fa-user-shield"></i></span><span class="tgme-label">Admin Panel</span><i class="fas fa-chevron-right tgme-chev"></i></button>
                 <a id="supportLink" href="https://t.me/+lNYv0-1Y_Lo3NjVl" target="_blank" class="tgme-row"><span class="tg-ic" style="background:#3b82f6"><i class="fas fa-headset"></i></span><span class="tgme-label" data-i18n="support">Support</span><i class="fas fa-chevron-right tgme-chev"></i></a>
             </div>
@@ -651,6 +655,7 @@
     <script src="/assets/js/actions.js?v=__V__" defer></script>
     <script src="/assets/js/stars.js?v=__V__" defer></script>
     <script src="/assets/js/extras.js?v=__V__" defer></script>
+    <script src="/assets/js/hometop.js?v=__V__" defer></script>
     <script src="/assets/js/profile.js?v=__V__" defer></script>
     <script src="/assets/js/reactions.js?v=__V__" defer></script>
     <script src="/assets/js/views.js?v=__V__" defer></script>

@@ -41,7 +41,7 @@ function chBuild() {
     if (document.getElementById('chatApp')) return;
     const d = document.createElement('div'); d.id = 'chatApp'; d.className = 'ch-app hidden';
     d.innerHTML = `
-      <section id="chList" class="ch-page"><header class="ch-bar"><button class="ch-ib" onclick="closeChat()" aria-label="Close"><i class="fas fa-xmark"></i></button><div class="ch-title">Chats</div><span class="ch-ib"></span></header>
+      <section id="chList" class="ch-page"><header class="ch-bar"><button class="ch-ib" onclick="closeChat()" aria-label="Close"><i class="fas fa-xmark"></i></button><div class="ch-title">Chats</div><button class="ch-str" onclick="chOpenRandom()" aria-label="Chat Stranger"><i class="fas fa-user-secret"></i> Stranger</button></header>
         <div id="chListBody" class="ch-scroll"></div></section>
       <section id="chConv" class="ch-page ch-right"><header class="ch-bar ch-bar-c"><button class="ch-ib" onclick="chBack()" aria-label="Back"><i class="fas fa-chevron-left"></i></button>
           <button class="ch-peer" onclick="chPeerProfile()"><img id="chcAva" class="ch-ava-s" alt=""><span id="chcName"></span></button>
@@ -49,7 +49,7 @@ function chBuild() {
         <div id="chMsgs" class="ch-scroll ch-msgs" onscroll="chMsgScroll(this)"></div>
         <div id="chBlockedBar" class="ch-blocked hidden">You blocked this user. <button onclick="chToggleBlock()">Unblock</button></div>
         <form id="chBar" class="ch-input" onsubmit="return chSend(event)"><textarea id="chInp" rows="1" maxlength="1000" placeholder="Message" oninput="chGrow(this)"></textarea><button id="chSendBtn" type="submit" class="ch-send" aria-label="Send"><i class="fas fa-arrow-up"></i></button></form></section>
-      <section id="chRnd" class="ch-page ch-up"><header class="ch-bar ch-bar-c"><button class="ch-ib" onclick="chBack()" aria-label="Back"><i class="fas fa-chevron-left"></i></button><div class="ch-title" id="chrTitle">Random Chat</div>
+      <section id="chRnd" class="ch-page ch-up"><header class="ch-bar ch-bar-c"><button class="ch-ib" onclick="chBack()" aria-label="Back"><i class="fas fa-chevron-left"></i></button><div class="ch-title" id="chrTitle">Chat Stranger</div>
           <button class="ch-ib" id="chrMenu" onclick="chRndMenu()" aria-label="More"><i class="fas fa-ellipsis"></i></button></header>
         <div id="chrBody" class="ch-rbody"></div>
         <form id="chrBar" class="ch-input hidden" onsubmit="return chRndSend(event)"><textarea id="chrInp" rows="1" maxlength="1000" placeholder="Say something nice…" oninput="chGrow(this)"></textarea><button type="submit" class="ch-send" aria-label="Send"><i class="fas fa-arrow-up"></i></button></form></section>`;
@@ -95,7 +95,7 @@ window.chatWith = (peer) => { closeSheet('profileModalBg', 'profileSheet'); open
 // ---------- list ----------
 async function chLoadThreads() {
     const body = document.getElementById('chListBody');
-    const head = `<button class="ch-rand" onclick="chOpenRandom()"><span class="ch-rand-ic"><i class="fas fa-user-secret"></i></span><span class="ch-rand-t"><b>Random Chat</b><small>Talk to a stranger, anonymously</small></span><i class="fas fa-chevron-right"></i></button>`;
+    const head = `<button class="ch-rand" onclick="chOpenRandom()"><span class="ch-rand-ic"><i class="fas fa-user-secret"></i></span><span class="ch-rand-t"><b>Chat Stranger</b><small>অচেনা মানুষের সাথে কথা বলুন</small></span><i class="fas fa-chevron-right"></i></button>`;
     if (!CH.threads.length) body.innerHTML = head + '<div class="ch-empty"><i class="fas fa-comment-dots"></i><p>Loading…</p></div>';
     const j = await chApi('threads');
     if (j.error) { body.innerHTML = head + `<div class="ch-empty"><i class="fas fa-comment-dots"></i><p>${chEsc(j.error)}</p></div>`; return; }
@@ -104,11 +104,11 @@ async function chLoadThreads() {
 }
 function chDrawThreads() {
     const body = document.getElementById('chListBody');
-    const head = `<button class="ch-rand" onclick="chOpenRandom()"><span class="ch-rand-ic"><i class="fas fa-user-secret"></i></span><span class="ch-rand-t"><b>Random Chat</b><small>Talk to a stranger, anonymously</small></span><i class="fas fa-chevron-right"></i></button>`;
+    const head = `<button class="ch-rand" onclick="chOpenRandom()"><span class="ch-rand-ic"><i class="fas fa-user-secret"></i></span><span class="ch-rand-t"><b>Chat Stranger</b><small>অচেনা মানুষের সাথে কথা বলুন</small></span><i class="fas fa-chevron-right"></i></button>`;
     body.innerHTML = head + (CH.threads.length ? `<div class="ch-group">${CH.threads.map((t, i) => `
       <button class="ch-row" style="animation-delay:${Math.min(i, 10) * 25}ms" onclick="chOpenThread(${t.id})"><img class="ch-ava" loading="lazy" src="${chEsc(chAva(t.peer))}" onerror="this.src='https://ui-avatars.com/api/?name=U'" alt="">
         <span class="ch-rt"><span class="ch-r1"><b>${chEsc(t.peer.name)}</b><em>${chTime(t.at)}</em></span><span class="ch-r2"><span class="${t.unread ? 'ch-prev u' : 'ch-prev'}">${t.mine ? 'You: ' : ''}${chEsc(t.last)}</span>${t.unread ? '<i class="ch-dot"></i>' : ''}</span></span></button>`).join('')}</div>`
-      : '<div class="ch-empty"><i class="fas fa-comment-dots"></i><p>No chats yet</p><small>Open someone\'s profile and tap Message, or try Random Chat.</small></div>');
+      : '<div class="ch-empty"><i class="fas fa-comment-dots"></i><p>No chats yet</p><small>Open someone\'s profile and tap Message, or try Chat Stranger.</small></div>');
 }
 
 // ---------- conversation ----------
@@ -260,7 +260,7 @@ function chRndRender() {
     const b = document.getElementById('chrBody'), bar = document.getElementById('chrBar'), r = CH.rnd, st = r.state;
     document.getElementById('chrMenu').style.visibility = st === 'chatting' ? 'visible' : 'hidden';
     bar.classList.toggle('hidden', st !== 'chatting');
-    document.getElementById('chrTitle').textContent = st === 'chatting' ? r.s.nick : 'Random Chat';
+    document.getElementById('chrTitle').textContent = st === 'chatting' ? r.s.nick : 'Chat Stranger';
     if (st === 'idle') {
         b.innerHTML = `<div class="ch-intro"><div class="ch-orb"><i class="fas fa-user-secret"></i></div><h2>Meet someone new</h2><p>You will be matched with a random SnapPages user. Both of you stay anonymous until you both choose to become friends.</p>
           <ul><li>Messages are not saved</li><li>Report anyone who is rude</li><li>Never share personal details</li></ul><button class="ch-cta" onclick="chRndStart()">Start chatting</button></div>`;

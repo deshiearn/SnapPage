@@ -44,14 +44,14 @@ function renderProfile(p) {
     document.getElementById('profileBody').innerHTML = `
         <div class="pf-hero ${p.founder ? 'pf-founder' : ''}" style="${heroStyle(p.id)}">
             <button onclick="closeSheet('profileModalBg','profileSheet')" class="tgme-circle" style="left:14px;top:18px" aria-label="Close"><i class="fas fa-times"></i></button>
-            <button onclick="shareProfileLink()" class="tgme-circle" style="right:14px;top:18px" aria-label="Share"><i class="fas fa-share"></i></button>
+            <button onclick="openShare('profile', '${p.id}')" class="tgme-circle" style="right:14px;top:18px" aria-label="Share &amp; copy link"><i class="fas fa-link"></i></button>
             ${p.founder ? '<span class="fd-orb o1"></span><span class="fd-orb o2"></span><i class="fd-sp s1"></i><i class="fd-sp s2"></i><i class="fd-sp s3"></i><i class="fd-sp s4"></i><i class="fd-sp s5"></i><i class="fd-sp s6"></i>' : ''}
             ${p.founder
                 ? `<div class="fd-avwrap"><img class="fd-crown fd-emoji" src="/api/founderEmoji?v=1" alt="Founder"><div class="fd-ring"><img src="${p.photo}" class="pf-avatar" onerror="this.src='https://ui-avatars.com/api/?name=U'"></div></div>`
                 : `<img src="${p.photo}" class="pf-avatar" onerror="this.src='https://ui-avatars.com/api/?name=U'">`}
             <h2 class="pf-name">${escapeHtml(p.name || 'User')}${verified}</h2>
             ${founder}
-            <p class="pf-handle">${isChannel ? 'Channel' : 'Level ' + (p.level || 1)}${handle ? ' · @' + escapeHtml(handle) : ''}</p>
+            <p class="pf-handle">${isChannel ? 'Channel' : ''}${handle ? ' · @' + escapeHtml(handle) : ''}</p>
         </div>
         <div class="px-4 pb-2">
             <div class="pf-stats">
@@ -62,7 +62,6 @@ function renderProfile(p) {
             </div>
             <div class="pf-actions">${followBtn}</div>
             <div class="pf-sub">
-                <button onclick="copyProfileLink()"><i class="fas fa-link"></i> ${t('copy_link')}</button>
                 ${msgBtn}${tgBtn}
             </div>
         </div>

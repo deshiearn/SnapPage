@@ -188,7 +188,7 @@ require('./admin2').register({ app, supabase, requireAdminUser, requireAdminPass
 require('./mads').register({ app, supabase, requireAdminUser, requireAdminPassword });
 require('./monetize').register({ app, supabase, validateTGData, isRealTgId, requireAdminUser, requireAdminPassword, bot, getLevelData });
 const premium = require('./premium').register({ app, supabase, validateTGData, isRealTgId, bot, requireAdminUser, requireAdminPassword });
-require('./pages').register({ app, supabase, validateTGData, isRealTgId });
+require('./pages').register({ app, supabase, validateTGData, isRealTgId, uploadImage: (b) => uploadImageToTelegram(b) });
 const features = require('./features').register({ app, supabase, validateTGData });
 require('./features').routes({ app, supabase, requireAdminUser, requireAdminPassword, features });
 require('./usage').routes({ app, supabase, requireAdminUser, requireAdminPassword });
@@ -1807,7 +1807,7 @@ app.post('/api/createPost', uploadGate, async (req, res) => {
         let uploadFailures = 0;
         if (imagesBase64 && imagesBase64.length > 0) {
             const maxPhotos = perkFor('photos', await levelOfUser(tgUser.id));
-            if (imagesBase64.length > maxPhotos) return res.status(403).json({ error: `Your level allows up to ${maxPhotos} photos per post. Level up to unlock more!` });
+            if (imagesBase64.length > maxPhotos) return res.status(403).json({ error: `You can add up to ${maxPhotos} photos per post. Premium members can add more.` });
             const results = await Promise.all(imagesBase64.slice(0, maxPhotos).map(img => uploadImageToTelegram(img)));   // parallel = faster posting
             results.forEach(u => u ? imageUrls.push(u) : uploadFailures++);
             if (uploadFailures > 0 && imageUrls.length === 0 && !String(text || '').trim()) {
