@@ -1152,3 +1152,25 @@ body.ch-on #notifModalBg,body.ch-on #legalModalBg,body.ch-on #profileModalBg{z-i
 .ch-page{will-change:transform;backface-visibility:hidden}
 .ch-scroll,.ch-msgs,.ch-find-list{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .ch-row{animation-duration:.25s!important}
+#legalModalBg{z-index:110!important}
+
+/* ---- Chat polish: colorful iOS bubbles, emoji picker, action sheet ---- */
+.ch-b.me{background:linear-gradient(135deg,#0a84ff,#5e5ce6)!important;box-shadow:0 2px 8px -2px rgba(10,132,255,.45)}
+.ch-b.jumbo{background:transparent!important;box-shadow:none!important;font-size:46px;line-height:1.1;padding:2px 4px}.ch-b.jumbo .ch-ce{width:46px;height:46px}
+.ch-ce{width:22px;height:22px;vertical-align:-5px;display:inline-block}
+.ch-emb{flex:none;width:36px;height:36px;font-size:24px;display:flex;align-items:center;justify-content:center;border-radius:50%;transition:transform .15s}.ch-emb:active{transform:scale(.85)}
+.ch-send{background:linear-gradient(135deg,#0a84ff,#5e5ce6)!important}
+.ch-emo{max-height:0;overflow:hidden;background:var(--app-bg-glass,rgba(242,242,247,.96));transition:max-height .3s cubic-bezier(.2,.8,.2,1)}
+.ch-emo.on{max-height:272px;border-top:.5px solid var(--app-sep,rgba(0,0,0,.12))}
+.ch-emo-tabs{display:flex;gap:2px;padding:6px 8px 2px;overflow-x:auto;scrollbar-width:none}.ch-emo-tabs button{flex:none;width:40px;height:34px;font-size:20px;border-radius:10px}.ch-emo-tabs button.on{background:var(--app-accent-tint,rgba(10,132,255,.14))}
+.ch-emo-body{height:220px;overflow-y:auto;padding:4px 8px 10px;overscroll-behavior:contain}
+.ch-emo-g{display:grid;grid-template-columns:repeat(8,1fr);gap:2px}.ch-emo-g button{font-size:26px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center}.ch-emo-g button:active{background:rgba(127,127,127,.2);transform:scale(1.2)}.ch-emo-g .ce{width:30px;height:30px}
+.ch-emo-h{font-size:12px;font-weight:600;color:var(--app-hint,#8e8e93);padding:8px 6px 2px;text-transform:uppercase}
+.ch-emo-msg{display:flex;flex-direction:column;align-items:center;gap:6px;padding:40px 16px;text-align:center}.ch-emo-msg small{color:var(--app-hint,#8e8e93)}
+.ch-act-box{width:100%;padding:0 10px calc(env(safe-area-inset-bottom,0px) + 10px);transform:translateY(110%);transition:transform .32s cubic-bezier(.2,.8,.2,1)}
+.ch-find-bg.on .ch-act-box{transform:none}
+.ch-act-g{background:var(--app-surface,#fff);border-radius:14px;overflow:hidden;margin-top:8px}
+.ch-act-t{text-align:center;font-size:13px;color:var(--app-hint,#8e8e93);padding:12px}
+.ch-act-g button{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:16px;font-size:18px;color:var(--app-accent,#0a84ff);border-top:.5px solid var(--app-sep,rgba(0,0,0,.12));transition:background .12s}
+.ch-act-g button.red{color:#ff3b30}.ch-act-g button:active{background:var(--app-surface2,#eee)}
+.ch-ava{background:linear-gradient(135deg,#0a84ff,#bf5af2)}

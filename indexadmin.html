@@ -262,6 +262,7 @@
                     <label class="flex items-center justify-between text-sm py-1"><span>Chat (DM) enabled</span><input id="chOn" type="checkbox"></label>
                     <label class="flex items-center justify-between text-sm py-1"><span>Random Chat enabled</span><input id="chRandom" type="checkbox"></label>
                     <p id="chLive" class="text-[11px] text-gray-400 mt-1"></p>
+                    <label class="block text-xs mt-2">Premium emoji packs (custom emoji set names or t.me/addemoji/… links, comma separated)<input id="chPacks" class="border rounded-lg p-2 w-full" placeholder="PackName1, PackName2"></label>
                     <button onclick="saveChat()" class="mt-2 w-full bg-blue-500 text-white rounded-lg py-2 text-sm font-bold">Save Chat</button>
                     <div id="chReports" class="text-xs mt-2"></div>
                 </div>
@@ -816,12 +817,12 @@
 
         async function loadChat() {
             const d = await adminFetch('/api/admin/chat/get'); if (!d || d.error) return;
-            $('chOn').checked = d.on; $('chRandom').checked = d.random;
+            $('chOn').checked = d.on; $('chRandom').checked = d.random; $('chPacks').value = d.packs || '';
             $('chLive').innerText = `Online now: ${d.live.online} · searching: ${d.live.searching} · random chats: ${d.live.sessions}`;
             $('chReports').innerHTML = d.reports.length ? '<b>Latest reports</b>' + d.reports.map(r => `<div class="ad-row"><span>${esc(r.kind)}: ${esc(r.reporter)} → ${esc(r.reported)}</span><span class="text-gray-400">${new Date(r.created_at).toLocaleDateString()}</span></div>`).join('') : '';
         }
         window.saveChat = async () => {
-            const d = await adminFetch('/api/admin/chat/save', { on: $('chOn').checked, random: $('chRandom').checked });
+            const d = await adminFetch('/api/admin/chat/save', { on: $('chOn').checked, random: $('chRandom').checked, packs: $('chPacks').value });
             if (d && d.success) showAlert('Saved'); else showAlert((d && d.error) || 'Failed');
         };
         async function loadPremium() {

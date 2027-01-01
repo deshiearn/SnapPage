@@ -210,13 +210,14 @@ async function initApp() {
 
     // 3. Load Feed — must finish before we try to pin a shared post on top of it
     try {
-        loadTrendingTags();
-        loadStories();
-        if (window.loadTopReels) loadTopReels();
-        if (window.initChat) initChat();
-        loadNotifCount();
         await loadPosts(1, true);
-        await loadSupportLink();
+        // everything secondary waits until the first posts are on screen (lighter start, less memory/network at once)
+        const later = (fn, ms) => setTimeout(() => { try { fn(); } catch (e) {} }, ms);
+        later(() => loadTrendingTags(), 500);
+        later(() => window.loadTopReels && loadTopReels(), 900);
+        later(() => window.initChat && initChat(), 1300);
+        later(() => loadNotifCount(), 1700);
+        later(() => loadSupportLink(), 2100);
 
         // 4. Deep link handling — someone opened a shared post/video link
         await handleSharedDeepLink();

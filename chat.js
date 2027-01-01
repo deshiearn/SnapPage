@@ -38,6 +38,17 @@ function register({ app, supabase, validateTGData, isRealTgId, bot, requireAdmin
         if (a.length >= max) { rl.set(id, a); return true; }
         a.push(now); rl.set(id, a); return false;
     }
+    const CE = /\[\[ce:(\d{5,30})\]\]/g;
+    async function isPrem(id) {
+        if (id === String(process.env.FOUNDER_ID || '7767338426')) return true;
+        try { const { data } = await supabase.from('users').select('premium_until').eq('tg_id', id).maybeSingle(); return !!(data && data.premium_until && new Date(data.premium_until) > new Date()); } catch (e) { return false; }
+    }
+    // premium (custom) emoji travel as [[ce:ID]] tokens; only Premium members may send them (max 12 per message)
+    async function ceGuard(id, body) {
+        if (!CE.test(body)) return body; CE.lastIndex = 0;
+        if (!(await isPrem(id))) return body.replace(CE, '').trim();
+        let n = 0; return body.replace(CE, (m) => (++n <= 12 ? m : ''));
+    }
     const cleanBody = (b) => (typeof b === 'string' ? b.replace(/\u0000/g, '').trim().slice(0, MAX_BODY) : '');
 
     // ---------- realtime hub (per-user event queues + long-poll waiters) ----------
@@ -134,6 +145,21 @@ function register({ app, supabase, validateTGData, isRealTgId, bot, requireAdmin
             res.json({ users: (data || []).filter(u => /^\d+$/.test(String(u.tg_id))).map(u => ({ id: String(u.tg_id), name: u.name || 'User', username: u.app_username || u.username || '', photo: u.photo_url || '', last: u.last_active_date || '', verified: !!u.is_verified || !!(u.premium_until && new Date(u.premium_until) > new Date()) })) });
         } catch (e) { res.status(500).json({ error: 'Could not load people' }); }
     });
+    // Premium emoji packs (custom emoji sets configured in Admin); cached for 1 hour
+    let packC = { ts: 0, v: [] };
+    app.post('/api/chat/emojiPacks', async (req, res) => {
+        const id = await auth(req, res); if (!id) return;
+        try {
+            if (Date.now() - packC.ts > 3600000) {
+                const { data } = await supabase.from('app_settings').select('value').eq('key', 'chat_emoji_packs').maybeSingle();
+                const names = String((data && data.value) || '').split(/[\s,]+/).map(x => x.replace(/^.*\/addemoji\//, '').trim()).filter(x => /^[A-Za-z0-9_]{3,64}$/.test(x)).slice(0, 6);
+                const out = [];
+                for (const n of names) { try { const set = await bot.telegram.getStickerSet(n); out.push({ name: n, title: set.title, items: (set.stickers || []).filter(x => x.custom_emoji_id).slice(0, 120).map(x => ({ id: x.custom_emoji_id, e: x.emoji })) }); } catch (e) {} }
+                packC = { ts: Date.now(), v: out };
+            }
+            res.set('Cache-Control', 'private, max-age=600'); res.json({ packs: packC.v, premium: await isPrem(id) });
+        } catch (e) { res.status(500).json({ error: 'Could not load emoji' }); }
+    });
     app.post('/api/chat/unread', async (req, res) => {
         const id = await auth(req, res); if (!id) return;
         try {
@@ -201,7 +227,7 @@ function register({ app, supabase, validateTGData, isRealTgId, bot, requireAdmin
         const id = await auth(req, res); if (!id) return;
         try {
             if (limited(id, 20, 60000)) return res.status(429).json({ error: 'Slow down a little.' });
-            const body = cleanBody(req.body.body); if (!body) return res.status(400).json({ error: 'Empty message' });
+            let body = cleanBody(req.body.body); if (body) body = await ceGuard(id, body); if (!body) return res.status(400).json({ error: 'Empty message' });
             const t = await myThread(id, req.body.thread); if (!t) return res.status(404).json({ error: 'Chat not found' });
             const peer = peerOf(t, id);
             if (await blocked(id, peer)) return res.status(403).json({ error: 'You cannot message this user.' });
@@ -355,13 +381,15 @@ function register({ app, supabase, validateTGData, isRealTgId, bot, requireAdmin
         const c = await cfg(true);
         let reports = [];
         try { const r = await supabase.from('chat_reports').select('id,reporter,reported,kind,created_at').order('id', { ascending: false }).limit(15); reports = r.data || []; } catch (e) {}
-        res.json({ on: c.on, random: c.random, live: { searching: queue.length, sessions: sess.size, online: [...hub.values()].filter(h => Date.now() - h.seen < 60000).length }, reports });
+        const { data: pk } = await supabase.from('app_settings').select('value').eq('key', 'chat_emoji_packs').maybeSingle();
+        res.json({ on: c.on, random: c.random, packs: (pk && pk.value) || '', live: { searching: queue.length, sessions: sess.size, online: [...hub.values()].filter(h => Date.now() - h.seen < 60000).length }, reports });
     });
     app.post('/api/admin/chat/save', ...guard, async (req, res) => {
         try {
             const rows = [];
             if (req.body.on !== undefined) rows.push({ key: 'chat_on', value: req.body.on ? 'true' : 'false' });
             if (req.body.random !== undefined) rows.push({ key: 'random_on', value: req.body.random ? 'true' : 'false' });
+            if (typeof req.body.packs === 'string') { rows.push({ key: 'chat_emoji_packs', value: req.body.packs.slice(0, 400) }); packC.ts = 0; }
             if (rows.length) { const { error } = await supabase.from('app_settings').upsert(rows); if (error) throw error; }
             await cfg(true); res.json({ success: true });
         } catch (e) { res.status(500).json({ error: e.message || String(e) }); }
