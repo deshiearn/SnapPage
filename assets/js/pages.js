@@ -6,7 +6,8 @@
         try {
             const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: tgAuth(), ...body }) });
             let j = {}; try { j = await r.json(); } catch (e) {}
-            return { ok: r.ok, status: r.status, ...j };
+            if (r.status === 404 || r.status === 502 || r.status === 503 && !j.error) j.error = 'The server is being updated. Please try again in a minute.';
+        return { ok: r.ok, status: r.status, ...j };
         } catch (e) { return { ok: false, error: 'Network error' }; }
     };
     const ago = (d) => { const s = (Date.now() - new Date(d)) / 1000; return s < 3600 ? Math.max(1, Math.round(s / 60)) + 'm' : s < 86400 ? Math.round(s / 3600) + 'h' : Math.round(s / 86400) + 'd'; };

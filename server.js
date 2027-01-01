@@ -3564,6 +3564,7 @@ app.get('/', (req, res) => {
     res.type('html').send(getIndexHtml());
 });
 let adminHtmlCache = null;
+app.get('/api/version', (req, res) => res.set('Cache-Control', 'no-store').json({ commit: String(process.env.RENDER_GIT_COMMIT || 'unknown').slice(0, 7), features: ['premium', 'pages', 'share', 'tgLogin'] }));
 app.get('/api/botId', (req, res) => { res.set('Cache-Control', 'public, max-age=86400').json({ id: String(process.env.BOT_TOKEN || '').split(':')[0] }); });
 
 app.get('/admin', (req, res) => {

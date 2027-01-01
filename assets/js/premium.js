@@ -5,6 +5,7 @@
     const post = async (url, body) => {
         const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: tgAuth(), ...body }) });
         let j = {}; try { j = await r.json(); } catch (e) {}
+        if (r.status === 404 || r.status === 502) j.error = 'The server is being updated. Please try again in a minute.';
         return { ok: r.ok, ...j };
     };
     const fmtD = (d) => new Date(d).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
