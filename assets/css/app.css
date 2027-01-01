@@ -1136,3 +1136,19 @@ body.ch-deep #bottomNav{z-index:40}
 #bottomNav .nav-btn:active{background:rgba(127,127,127,.15)}
 #bottomNav .notif-badge{top:3px!important;right:calc(50% - 22px)!important}
 body.ch-on #bottomNav .nav-btn.active:not(.on){background:none;color:var(--app-hint,#8e8e93)!important}
+
+.load-sticker{width:96px!important;height:96px!important;border-radius:24px;box-shadow:0 10px 30px -8px rgba(10,132,255,.45)}
+
+/* ---- smooth feed entrance + end-of-round card + chat sheets above the chat screen ---- */
+@keyframes feedIn{from{opacity:0;transform:translate3d(0,22px,0) scale(.985)}to{opacity:1;transform:none}}
+.feed-in{animation:feedIn .5s cubic-bezier(.2,.8,.2,1) both}
+.feed-end{display:flex;flex-direction:column;align-items:center;gap:6px;padding:28px 16px 40px;color:var(--app-hint,#8e8e93);text-align:center}
+.feed-end>i{font-size:34px;color:#30d158}.feed-end b{color:var(--app-text,#000);font-size:17px}.feed-end span{font-size:13px}
+.feed-end button{margin-top:10px;padding:10px 20px;border-radius:999px;background:var(--app-accent,#0a84ff);color:#fff;font-weight:700;font-size:14px;display:inline-flex;gap:8px;align-items:center;transition:transform .12s}.feed-end button:active{transform:scale(.95)}
+body.ch-on #notifModalBg,body.ch-on #legalModalBg,body.ch-on #profileModalBg{z-index:75}
+/* chats: calmer open/close (fade + small rise — the bottom menu stays), GPU-friendly page slides */
+.ch-app{transform:translate3d(0,14px,0)!important;opacity:0;transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .22s ease!important}
+.ch-app.on{transform:none!important;opacity:1}
+.ch-page{will-change:transform;backface-visibility:hidden}
+.ch-scroll,.ch-msgs,.ch-find-list{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.ch-row{animation-duration:.25s!important}

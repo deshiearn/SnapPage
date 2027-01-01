@@ -1,6 +1,12 @@
 'use strict';
 // Load Posts Feed with Pagination and Infinite Scroll (10 posts at a time)
 let feedLoaded = [], feedCursor = null;   // ranked-feed pagination state (see /api/getPosts)
+const FEED_ROUND = 25;
+window.refreshFeedRound = () => {
+    const fe = document.getElementById('feedEnd'); if (fe) fe.remove();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setTimeout(() => loadPosts(1, true), 250);
+};
 async function loadPosts(page = 1, clearFeed = true) {
     if (feedMode === 'blogs') return window.loadBlogs && window.loadBlogs(clearFeed);
     if (isLoadingFeed) return;
@@ -55,10 +61,18 @@ async function loadPosts(page = 1, clearFeed = true) {
         const reelSlots = showReels ? [await feedReelsRow(page * 2), await feedReelsRow(page * 2 + 1)] : [];
         const resolvedHtml = posts.map((post, i) => buildPostCardHtml(post) + (feedAds.length && (i === Math.min(2, posts.length - 1) || i === 7) ? buildAdHtml() : '') + (reelSlots[0] && i === 4 ? reelSlots[0] : '') + (reelSlots[1] && i === 9 ? reelSlots[1] : '')).join('');
 
+        const firstNew = clearFeed ? 0 : feed.children.length;
         if (clearFeed) {
             feed.innerHTML = resolvedHtml;
         } else {
             feed.insertAdjacentHTML('beforeend', resolvedHtml);
+        }
+        // new cards glide in one after another (no sudden pop-in)
+        for (let i = firstNew, k = 0; i < feed.children.length; i++, k++) { const el = feed.children[i]; el.classList.add('feed-in'); el.style.animationDelay = Math.min(k, 6) * 70 + 'ms'; }
+        // after ~25 posts the round ends: offer a fresh batch of posts the user has not seen yet
+        if (feedLoaded.length >= FEED_ROUND && feedMode !== 'premium') {
+            hasMorePosts = false;
+            feed.insertAdjacentHTML('beforeend', '<div id="feedEnd" class="feed-end feed-in"><i class="fas fa-circle-check"></i><b>You\'re all caught up</b><span>Load fresh posts you haven\'t seen yet</span><button onclick="refreshFeedRound()"><i class="fas fa-arrows-rotate"></i> Show new posts</button></div>');
         }
         if (window.feedReelsObserve) feedReelsObserve(feed);
     } catch(e) {
