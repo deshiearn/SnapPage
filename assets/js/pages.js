@@ -95,7 +95,7 @@
     window.openPage = async (id, articleId) => {
         if (!id || off()) return;
         const o = overlay(); o.innerHTML = bar('Page') + '<div class="pg-body"><p class="rf-empty">Loading…</p></div>';
-        const d = await post('/api/pages/get', { pageId: id });
+        const d = await post('/api/pages/get', { pageId: id, articleId: articleId || undefined });
         if (!d.ok) { o.innerHTML = bar('Page') + `<div class="pg-body"><p>${esc(d.error || 'Not found')}</p></div>`; return; }
         cur = d;
         if (articleId) { const a = d.articles.find(x => x.id === articleId); if (a) return renderArticle(a); }
@@ -112,7 +112,7 @@
     window.pgOpenArticle = (id) => { const a = cur.articles.find(x => x.id === id); if (a) renderArticle(a); };
     function renderArticle(a) {
         const o = overlay(), p = cur.page;
-        o.innerHTML = bar(p.name, `<button onclick="openShare('page',${p.id})" aria-label="Copy link"><i class="fas fa-link"></i></button>` + (cur.mine ? `<button onclick="pgArticleEditor(${a.id})" aria-label="Edit"><i class="fas fa-pen"></i></button>` : ''), '<button onclick="renderPageBack()" aria-label="Back"><i class="fas fa-chevron-left"></i></button>') + `<div class="pg-body"><article class="pg-read"><h1>${esc(a.title)}</h1><div class="pg-by" onclick="renderPageBack()"><img src="${esc(av(p.photo))}" alt=""><b>${esc(p.name)}</b><span>· ${ago(a.created_at)} ago</span></div>${para(a.body)}</article></div>`;
+        o.innerHTML = bar(p.name, `<button onclick="openShare('article','${p.id}_${a.id}')" aria-label="Copy link"><i class="fas fa-link"></i></button>` + (cur.mine ? `<button onclick="pgArticleEditor(${a.id})" aria-label="Edit"><i class="fas fa-pen"></i></button>` : ''), '<button onclick="renderPageBack()" aria-label="Back"><i class="fas fa-chevron-left"></i></button>') + `<div class="pg-body"><article class="pg-read"><h1>${esc(a.title)}</h1><div class="pg-by" onclick="renderPageBack()"><img src="${esc(av(p.photo))}" alt=""><b>${esc(p.name)}</b><span>· ${ago(a.created_at)} ago</span></div>${para(a.body)}</article></div>`;
         window.renderPageBack = renderPage;
     }
 
