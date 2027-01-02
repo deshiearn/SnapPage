@@ -1219,3 +1219,13 @@ body.lite .fd-ne,body.lite .fd-bg img{animation-duration:.01ms}body.lite .fd-ne 
 .fw-bg{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity .2s}.fw-bg.on{opacity:1;pointer-events:auto}
 .fw-box{width:100%;max-height:70vh;overflow:auto;background:var(--app-surface,#fff);border-radius:18px 18px 0 0;padding:14px 12px calc(16px + env(safe-area-inset-bottom,0px));transform:translateY(100%);transition:transform .28s cubic-bezier(.2,.9,.3,1)}.fw-bg.on .fw-box{transform:none}
 .fw-t{text-align:center;font-weight:700;margin-bottom:8px}.fw-row{display:flex;align-items:center;gap:12px;width:100%;padding:9px 6px;text-align:left}.fw-row .ch-ava{width:42px;height:42px;border-radius:50%}.fw-e{text-align:center;opacity:.6;padding:18px}
+
+.pg-tb{display:flex;gap:6px;overflow-x:auto;padding:6px 2px 8px;scrollbar-width:none}.pg-tb::-webkit-scrollbar{display:none}
+.pg-tb button{flex:0 0 auto;min-width:38px;height:36px;padding:0 10px;border-radius:10px;background:var(--app-surface,#fff);border:1px solid var(--app-sep,rgba(0,0,0,.1));font-size:15px;color:var(--app-accent,#0a84ff)}
+.pg-tb button:active{transform:scale(.94);background:rgba(10,132,255,.12)}
+.pg-body blockquote{border-left:3px solid var(--app-accent,#0a84ff);margin:10px 0;padding:4px 12px;opacity:.9;background:rgba(10,132,255,.06);border-radius:0 8px 8px 0}
+.pg-body .pg-h{font-size:20px;font-weight:800;margin:14px 0 6px}.pg-body ul,.pg-body ol{margin:8px 0 8px 22px}.pg-body ul{list-style:disc}.pg-body ol{list-style:decimal}
+.pg-body code{background:rgba(120,120,128,.18);padding:1px 5px;border-radius:5px;font-family:ui-monospace,Menlo,monospace;font-size:.92em}
+.pg-body a{color:var(--app-accent,#0a84ff);text-decoration:underline}
+.pg-sp{background:rgba(120,120,128,.5);color:transparent;border-radius:4px;cursor:pointer;transition:all .2s}.pg-sp.on{background:rgba(120,120,128,.15);color:inherit}
+.pg-linkrow{gap:8px;margin-bottom:8px}.pg-linkrow input{flex:1;border-radius:10px;padding:9px 12px;background:var(--app-surface,#fff);border:1px solid var(--app-sep,rgba(0,0,0,.1));font-size:16px}.pg-linkrow button{border-radius:10px;padding:0 14px;background:var(--app-accent,#0a84ff);color:#fff;font-weight:700}
