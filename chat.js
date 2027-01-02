@@ -228,14 +228,16 @@ function register({ app, supabase, validateTGData, isRealTgId, bot, requireAdmin
         const id = await auth(req, res); if (!id) return;
         try {
             if (limited(id, 20, 60000)) return res.status(429).json({ error: 'Slow down a little.' });
-            let body = cleanBody(req.body.body); if (body) body = await ceGuard(id, body); if (!body) return res.status(400).json({ error: 'Empty message' });
+            let body = cleanBody(req.body.body); if (body) body = await ceGuard(id, body);
+            const fw = req.body.fw;   // forwarded post / short
+            if (fw && (fw.k === 'post' || fw.k === 'video') && /^\d{1,12}$/.test(String(fw.id))) body = `[[fw:${fw.k}:${fw.id}]]`; if (!body) return res.status(400).json({ error: 'Empty message' });
             const t = await myThread(id, req.body.thread); if (!t) return res.status(404).json({ error: 'Chat not found' });
             const peer = peerOf(t, id);
             if (await blocked(id, peer)) return res.status(403).json({ error: 'You cannot message this user.' });
             const { data: m, error } = await supabase.from('chat_messages').insert([{ thread_id: t.id, sender_id: id, body }]).select('id,created_at').single();
             if (error) throw error;
             const col = t.user_a === peer ? 'unread_a' : 'unread_b';
-            await supabase.from('chat_threads').update({ last_message: body.slice(0, 120), last_sender: id, last_at: m.created_at, [col]: (t[col] || 0) + 1 }).eq('id', t.id);
+            await supabase.from('chat_threads').update({ last_message: /^\[\[fw:/.test(body) ? '\u21AA Forwarded ' + (body.includes(':video:') ? 'Short' : 'post') : body.slice(0, 120), last_sender: id, last_at: m.created_at, [col]: (t[col] || 0) + 1 }).eq('id', t.id);
             const msg = { id: m.id, body, at: m.created_at };
             emit(peer, { t: 'msg', thread: t.id, msg: { ...msg, mine: false }, from: id });
             emit(id, { t: 'sent', thread: t.id, cid: req.body.cid || null, msg: { ...msg, mine: true } });   // other open devices

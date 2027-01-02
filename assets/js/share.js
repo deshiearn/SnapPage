@@ -12,7 +12,8 @@
     };
     const close = () => { try { closeSheet('legalModalBg', 'legalSheet'); } catch (e) {} };
     window.shareVia = (how, k, id) => {
-        close(); try { trackShare(k, id); } catch (e) {}
+        close(); if (how === 'chat') return window.chForwardPick(k, id);
+        try { trackShare(k, id); } catch (e) {}
         if (how === 'tg') {
             const u = `https://t.me/share/url?url=${encodeURIComponent(tgLink(k, id))}&text=${encodeURIComponent(TEXT[k] || 'SnapPages')}`;
             if (tg.openTelegramLink && window.IS_GUEST !== undefined && !(window.IS_GUEST || window.IS_WEB_LOGIN)) tg.openTelegramLink(u); else window.open(u, '_blank', 'noopener');
@@ -27,6 +28,7 @@
         document.getElementById('legalTitle').textContent = 'Share';
         const row = (how, ic, color, t, sub) => `<button onclick="shareVia('${how}','${k}','${id}')" class="opt-item" style="width:100%"><span class="opt-icon" style="background:${color};color:#fff"><i class="fas ${ic}"></i></span><span>${t}<small>${sub}</small></span><i class="fas fa-chevron-right" style="margin-left:auto;opacity:.4"></i></button>`;
         document.getElementById('legalBody').innerHTML =
+            ((k === 'post' || k === 'video') && window.chForwardPick && !window.IS_GUEST ? row('chat', 'fa-comment-dots', '#a855f7', 'Send in Chat', 'Forward to a SnapPages chat') : '') +
             row('tg', 'fa-paper-plane', '#0a84ff', 'Telegram', 'Send to a chat — opens in the Mini App') +
             row('web', 'fa-globe', '#16a34a', 'Web Browser', 'Link that opens in any browser') +
             row('copy', 'fa-link', '#6b7280', 'Copy link', 'Paste it anywhere');
