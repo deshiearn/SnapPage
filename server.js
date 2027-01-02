@@ -1704,6 +1704,11 @@ async function getUserMetaBatch(ids) {
         if (error) ({ data, error } = await supabase.from('users').select('tg_id, photo_url, username, is_verified, name, app_username, is_tg_premium').in('tg_id', missing));   // sql/22 not run yet
         if (error) ({ data, error } = await supabase.from('users').select('tg_id, photo_url, username, is_verified, name, app_username').in('tg_id', missing));   // sql/20 not run yet
         if (error) ({ data } = await supabase.from('users').select('tg_id, photo_url, username, is_verified, name').in('tg_id', missing));   // sql/11 not run yet
+        if ((data || []).length && !('premium_until' in data[0])) {    // an older column set answered: fetch the Premium dates separately
+            const pr = await supabase.from('users').select('tg_id, premium_until').in('tg_id', missing);
+            const pm = {}; (pr.data || []).forEach(r => { pm[r.tg_id] = r.premium_until; });
+            data.forEach(u => { u.premium_until = pm[u.tg_id] || null; });
+        }
         (data || []).forEach(u => {
             if (isPremiumActive(u.premium_until)) u.snap_premium = true;   // SnapPages Premium: perks + emoji before the name (the blue badge stays admin-only)
             out[u.tg_id] = u;

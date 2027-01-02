@@ -41,6 +41,7 @@
             <button class="admin-tab-btn" data-tab="broadcast" onclick="switchAdminTab('broadcast')">Broadcast</button>
             <button class="admin-tab-btn" data-tab="ads" onclick="switchAdminTab('ads')">Ads</button>
             <button class="admin-tab-btn" data-tab="stars" onclick="switchAdminTab('stars')">Stars</button>
+            <button class="admin-tab-btn" data-tab="emoji" onclick="switchAdminTab('emoji')">Emoji</button>
             <button class="admin-tab-btn" data-tab="system" onclick="switchAdminTab('system')">System</button>
             <button class="admin-tab-btn" data-tab="settings" onclick="switchAdminTab('settings')">Settings</button>
         </div>
@@ -287,6 +288,15 @@
             </div>
 
             <!-- SYSTEM TAB -->
+            <div id="admin-tab-emoji" class="admin-tab-content space-y-4">
+                <div class="bg-white p-4 rounded-2xl border">
+                    <h4 class="font-bold text-sm mb-1"><i class="fas fa-face-smile text-yellow-500"></i> Emoji Packs</h4>
+                    <p class="text-[11px] text-gray-500 mb-2">Add Telegram custom-emoji packs. Users can use them in Chat (Premium / Verified users). Paste a link like https://t.me/addemoji/PackName or just the pack name.</p>
+                    <div class="flex gap-2"><input id="epNew" class="border rounded-lg p-2 flex-1 text-sm" placeholder="https://t.me/addemoji/PackName"><button onclick="epAdd()" class="bg-blue-500 text-white rounded-lg px-4 text-sm font-bold">Add</button></div>
+                    <div id="epList" class="mt-3 text-sm"></div>
+                    <p class="text-[11px] text-gray-400 mt-2">Up to 6 packs. Changes appear for users within about an hour (or after the server restarts).</p>
+                </div>
+            </div>
             <div id="admin-tab-system" class="admin-tab-content space-y-4">
                 <div class="bg-white p-4 rounded-2xl border space-y-2">
                     <h4 class="font-bold text-sm"><i class="fas fa-screwdriver-wrench text-orange-500"></i> Maintenance sectors</h4>
@@ -519,6 +529,7 @@
             if (tab === 'settings') loadAdminSettings();
             if (tab === 'ads') loadAds();
             if (tab === 'system') loadSystem();
+            if (tab === 'emoji') epLoad();
             if (tab === 'stars') { loadStars(); loadLedger(); loadMonet(); loadMads(); loadChat(); loadPremium(); }
             if (tab === 'users') loadUsers();
             if (tab === 'content') loadContent();
@@ -817,6 +828,25 @@
         };
         window.mzToggle = async (ownerId, status) => { await adminFetch('/api/admin/monet/status', { ownerId, status }); loadMonet(); };
 
+        let epPacks = [];
+        const epName = (x) => String(x || '').trim().replace(/^.*\/addemoji\//, '').replace(/[?#].*$/, '').trim();
+        async function epLoad() {
+            const d = await adminFetch('/api/admin/chat/get'); if (!d || d.error) return;
+            epPacks = String(d.packs || '').split(/[\s,]+/).map(epName).filter(Boolean); epDraw();
+        }
+        function epDraw() {
+            $('epList').innerHTML = epPacks.length ? epPacks.map((p, i) => `<div class="ad-row"><span><a class="text-blue-600" target="_blank" href="https://t.me/addemoji/${esc(p)}">${esc(p)}</a></span><button onclick="epDel(${i})" class="text-red-500 text-xs font-bold">Remove</button></div>`).join('') : '<p class="text-gray-400 text-xs">No packs yet.</p>';
+        }
+        async function epSave() {
+            const d = await adminFetch('/api/admin/chat/save', { packs: epPacks.join(', ') });
+            if (d && d.success) showAlert('Saved'); else showAlert((d && d.error) || 'Failed');
+        }
+        window.epAdd = async () => {
+            const n = epName($('epNew').value); if (!/^[A-Za-z0-9_]{3,64}$/.test(n)) return showAlert('Enter a valid pack link or name');
+            if (epPacks.includes(n)) return showAlert('Already added'); if (epPacks.length >= 6) return showAlert('Maximum 6 packs');
+            epPacks.push(n); $('epNew').value = ''; epDraw(); await epSave();
+        };
+        window.epDel = async (i) => { epPacks.splice(i, 1); epDraw(); await epSave(); };
         async function loadChat() {
             const d = await adminFetch('/api/admin/chat/get'); if (!d || d.error) return;
             $('chOn').checked = d.on; $('chRandom').checked = d.random; $('chPacks').value = d.packs || '';
