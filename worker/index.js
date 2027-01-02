@@ -2,7 +2,7 @@
 // Static files (dist/) are served by Cloudflare. This worker only handles "/api/*" paths that reach it, which are
 // the media URLs (videos, images, emoji, channel photos). Free (public) media is cached at the edge so Render
 // only sends each file once, which saves most of its bandwidth. Everything else is passed straight to Render.
-const MEDIA = /^\/api\/(videoStream|tgImage|tgVideo|customEmoji|channelPhoto|badgeEmoji|founderEmoji)(\/|$)/;
+const MEDIA = /^\/api\/(videoStream|tgImage|tgVideo|customEmoji|channelPhoto|badgeEmoji|founderEmoji|premiumEmoji|starEmoji)(\/|$)/;
 
 const TGDIRECT = /^\/api\/(tgImage|tgVideo)\/([A-Za-z0-9_-]{20,})$/;
 const TGEMOJI = /^\/api\/customEmoji\/(\d{5,30})$/;
