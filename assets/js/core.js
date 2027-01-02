@@ -83,6 +83,7 @@ async function handleSharedDeepLink() {
         // Shared links may carry the sharer's id ("..._ref_123"); the server already counted it as an invite
         const sp = startParam.replace(/_ref_\d+$/, '');
         if (sp === 'notifications') { openNotifs(); return; }
+        if (sp === 'chats' || sp.startsWith('chat_')) { if (window.openChat) { await openChat(); const tid = parseInt(sp.replace('chat_', '')); if (tid && window.chOpenThread) setTimeout(() => chOpenThread(tid), 600); } return; }
         if (sp.startsWith('video_')) {
             await openShortById(sp.replace('video_', ''));
         } else if (sp.startsWith('page_')) {

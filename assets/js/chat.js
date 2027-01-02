@@ -147,7 +147,7 @@ async function chEnterConv(t) {
     chShow('chConv', true);
     const j = await chApi('messages', { thread: t.id });
     if (j.error) { document.getElementById('chMsgs').innerHTML = `<div class="ch-empty"><p>${chEsc(j.error)}</p></div>`; return; }
-    CH.msgs = j.messages; CH.more = j.more; CH.cur = j.thread; CH.cur.blocked = j.blocked;
+    CH.msgs = j.messages; CH.pu = j.peerUnread || 0; CH.more = j.more; CH.cur = j.thread; CH.cur.blocked = j.blocked;
     chBlockedUi(); chDrawMsgs(true);
     const th = CH.threads.find(x => x.id === t.id); if (th) th.unread = 0;
     CH.unread = CH.threads.filter(x => x.unread > 0).length; chBadge();
@@ -157,13 +157,14 @@ function chMsgHtml(m, i, arr, readIdx) {
     const prev = arr[i - 1], next = arr[i + 1];
     const gap = !prev || new Date(m.at) - new Date(prev.at) > 15 * 60000;
     const first = gap || prev.mine !== m.mine, last = !next || next.mine !== m.mine || new Date(next.at) - new Date(m.at) > 15 * 60000;
-    return (gap ? `<div class="ch-time">${chTime(m.at)}</div>` : '') + `<div class="ch-b ${m.mine ? 'me' : 'th'} ${first ? 'f' : ''} ${last ? 'l' : ''} ${m.pending ? 'pend' : ''} ${chIsJumbo(m.body) ? 'jumbo' : ''}" data-id="${m.id || ''}">${chRich(m.body)}</div>` + (m.mine && i === readIdx ? '<div class="ch-read">Read</div>' : '');
+    return (gap ? `<div class="ch-time">${chTime(m.at)}</div>` : '') + `<div class="ch-b ${m.mine ? 'me' : 'th'} ${first ? 'f' : ''} ${last ? 'l' : ''} ${m.pending ? 'pend' : ''} ${chIsJumbo(m.body) ? 'jumbo' : ''}" data-id="${m.id || ''}">${chRich(m.body)}${m.mine ? (m.pending ? '<i class="ch-tk pend fas fa-clock"></i>' : (m._seen ? '<span class="ch-tk seen">✓✓</span>' : '<span class="ch-tk">✓</span>')) : ''}</div>` + (m.mine && i === readIdx ? '<div class="ch-read">Read</div>' : '');
 }
 function chDrawMsgs(bottom) {
     const clr = CH.cur ? parseInt(localStorage.getItem('chClr_' + CH.cur.id) || '0') : 0;
     if (clr) CH.msgs = CH.msgs.filter(m => !m.id || m.id > clr);
     const el = document.getElementById('chMsgs'), prevH = el.scrollHeight;
     if (!CH.msgs.length) { el.innerHTML = `<div class="ch-empty"><img class="ch-ava big" src="${chEsc(chAva(CH.cur.peer))}" alt=""><p>${chEsc(CH.cur.peer.name)}</p><small>Say hello 👋</small></div>`; return; }
+    let rk = 0; for (let k = CH.msgs.length - 1; k >= 0; k--) { if (CH.msgs[k].mine) { CH.msgs[k]._seen = rk >= (CH.pu || 0); rk++; } }
     const lastMine = CH.msgs.map(m => m.mine).lastIndexOf(true);
     const readIdx = (CH.peerRead && lastMine >= 0 && lastMine === CH.msgs.length - 1) ? lastMine : -1;
     el.innerHTML = (CH.more ? '<div class="ch-load"><i class="fas fa-spinner fa-spin"></i></div>' : '') + CH.msgs.map((m, i, a) => chMsgHtml(m, i, a, readIdx)).join('');
@@ -181,7 +182,7 @@ window.chMsgScroll = async (el) => {
 window.chSend = (e) => {
     e.preventDefault();
     const inp = document.getElementById('chInp'), body = inp.value.trim(); if (!body || !CH.cur) return false;
-    inp.value = ''; chGrow(inp); chHaptic('light'); CH.peerRead = false;
+    inp.value = ''; chGrow(inp); chHaptic('light'); CH.peerRead = false; CH.pu = (CH.pu || 0) + 1;
     const cid = 'c' + Date.now(), m = { id: 0, cid, mine: true, body, at: new Date().toISOString(), pending: true };
     CH.msgs.push(m); chDrawMsgs(true);
     chApi('send', { thread: CH.cur.id, body, cid }).then(j => {
@@ -248,7 +249,7 @@ function chEvent(ev) {
         else chLoadThreads();
         CH.unread = CH.threads.filter(x => x.unread > 0).length; chBadge();
     } else if (ev.t === 'read') {
-        if (CH.view === 'conv' && CH.cur && CH.cur.id === ev.thread) { CH.peerRead = true; chDrawMsgs(true); }
+        if (CH.view === 'conv' && CH.cur && CH.cur.id === ev.thread) { CH.peerRead = true; CH.pu = 0; chDrawMsgs(false); }
     } else if (ev.t === 'sent') {
         if (CH.view === 'conv' && CH.cur && CH.cur.id === ev.thread && !CH.msgs.some(m => m.cid === ev.cid || (m.id && m.id === ev.msg.id))) { CH.msgs.push(ev.msg); chDrawMsgs(true); }
     } else if (ev.t === 'r_match') chRndMatched(ev.session);
