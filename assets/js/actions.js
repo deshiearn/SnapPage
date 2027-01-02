@@ -172,7 +172,7 @@ function cmAvatar(c) {
 function commentHtml(c, isReply, pending) {
     const isMine = currentUser && String(c.author_id) === String(currentUser.tg_id);
     const hasLiked = c.likes_users && currentUser && c.likes_users.includes(currentUser.tg_id);
-    const safe = escapeHtml(c.text || '').replace(/(^|\s)@([A-Za-z0-9_]{4,32})/g, '$1<span style="color:var(--app-link,#007aff);font-weight:600">@$2</span>');
+    const safe = ceHtml(escapeHtml(c.text || '')).replace(/(^|\s)@([A-Za-z0-9_]{4,32})/g, '$1<span style="color:var(--app-link,#007aff);font-weight:600">@$2</span>');
     const likeCount = c.likes_count || 0;
     return `<div data-comment-id="${c.id}" class="cm-item${isReply ? ' cm-reply' : ''}${pending ? ' pending' : ''}">
         ${cmAvatar(c)}

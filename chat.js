@@ -148,8 +148,10 @@ function register({ app, supabase, validateTGData, isRealTgId, bot, requireAdmin
     });
     // Premium emoji packs (custom emoji sets configured in Admin); cached for 1 hour
     let packC = { ts: 0, v: [] };
-    app.post('/api/chat/emojiPacks', async (req, res) => {
-        const id = await auth(req, res); if (!id) return;
+    app.post(['/api/chat/emojiPacks', '/api/emojiPacks'], async (req, res) => {
+        const u0 = validateTGData(req.body && req.body.initData);      // light auth: works even when Chat is turned off
+        if (!u0) return res.status(403).json({ error: 'Unauthorized' });
+        const id = String(u0.id);
         try {
             if (Date.now() - packC.ts > 3600000) {
                 const { data } = await supabase.from('app_settings').select('value').eq('key', 'chat_emoji_packs').maybeSingle();
