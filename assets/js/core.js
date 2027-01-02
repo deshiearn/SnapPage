@@ -86,6 +86,8 @@ async function handleSharedDeepLink() {
         if (sp === 'chats' || sp.startsWith('chat_')) { if (window.openChat) { await openChat(); const tid = parseInt(sp.replace('chat_', '')); if (tid && window.chOpenThread) setTimeout(() => chOpenThread(tid), 600); } return; }
         if (sp.startsWith('video_')) {
             await openShortById(sp.replace('video_', ''));
+        } else if (sp.startsWith('article_')) {
+            const m = sp.match(/^article_(\d+)_(\d+)$/); if (m && window.openPage) openPage(parseInt(m[1]), parseInt(m[2]));
         } else if (sp.startsWith('page_')) {
             if (window.openPage) openPage(parseInt(sp.replace('page_', '')));
         } else if (sp.startsWith('profile_')) {

@@ -41,6 +41,8 @@ function register({ app, supabase, validateTGData, isRealTgId, uploadImage }) {
             const { data: p } = await supabase.from('pages').select('*').eq('id', parseInt(req.body.pageId) || 0).maybeSingle();
             if (!p) return res.status(404).json({ error: 'Page not found' });
             const { data: arts } = await supabase.from('page_articles').select('id,title,body,created_at').eq('page_id', p.id).order('id', { ascending: false }).limit(40);
+            const aid = parseInt(req.body.articleId) || 0;
+            if (aid && arts && !arts.some(a => a.id === aid)) { const { data: one } = await supabase.from('page_articles').select('id,title,body,created_at').eq('id', aid).eq('page_id', p.id).maybeSingle(); if (one) arts.push(one); }
             const { data: o } = await supabase.from('users').select('photo_url,premium_until,is_verified').eq('tg_id', p.owner_id).maybeSingle();
             res.json({ page: { id: p.id, name: p.name, bio: p.bio || '', photo: p.photo_url || (o && o.photo_url) || '', links: p.links || [], verified: (o && o.is_verified ? true : false) && (o.premium_until && new Date(o.premium_until) > new Date()) ? 3 : (o && o.is_verified ? true : ((o && o.premium_until && new Date(o.premium_until) > new Date()) ? 2 : false)), owner_id: p.owner_id }, mine: p.owner_id === me, articles: (arts || []).map(a => ({ id: a.id, title: a.title, body: a.body, created_at: a.created_at })) });
         } catch (e) { fail(res, e); }
