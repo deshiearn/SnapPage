@@ -15,7 +15,17 @@
     }
     const origFetch = window.fetch.bind(window);
     const mtFetch = async function () {
-        const r = await origFetch.apply(null, arguments);
+        // never hang forever: API calls give up after 25 s (60 s for uploads); long-polling chat is exempt
+        const a = Array.prototype.slice.call(arguments), u0 = typeof a[0] === 'string' ? a[0] : (a[0] && a[0].url) || '';
+        let tm = null;
+        if (isApi(u0) && !/\/chat\/(poll|random\/state)/.test(u0) && !(a[1] && a[1].signal)) {
+            const c = new AbortController(), post = a[1] && /post/i.test(a[1].method || '');
+            tm = setTimeout(() => c.abort(), post ? 60000 : 25000); a[1] = Object.assign({}, a[1], { signal: c.signal });
+        }
+        let r;
+        try { r = await origFetch.apply(null, a); }
+        catch (e) { if (e && e.name === 'AbortError') throw new Error('Request timed out'); throw e; }
+        finally { if (tm) clearTimeout(tm); }
         if (r.status === 503 && r.headers.get('X-Feature-Off')) { const k = r.headers.get('X-Feature-Off'); r.clone().json().then(j => window.showFeatureOff && showFeatureOff(k, j && j.message)).catch(() => {}); }
         if (r.status === 503 && r.headers.get('X-Maintenance')) { r.clone().json().then(j => show(j && j.message)).catch(() => show()); }
         return r;
