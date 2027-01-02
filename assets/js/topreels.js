@@ -12,7 +12,7 @@ window.loadTopReels = async (force) => {
         const list = await res.json();
         TR.at = Date.now();
         if (!Array.isArray(list) || !list.length) { wrap.classList.add('hidden'); return; }
-        rail.innerHTML = list.map((v, i) => trCardHtml(v, i, i < 3 ? i + 1 : 0)).join('');
+        rail.innerHTML = list.slice(0, 8).map((v, i) => trCardHtml(v, i, i < 3 ? i + 1 : 0)).join('');
         wrap.classList.remove('hidden');
         if (TR.io) TR.io.disconnect();
         TR.io = trObserve(rail);
@@ -23,7 +23,7 @@ window.loadTopReels = async (force) => {
 // One reel card. Poster image when we have one (tiny), otherwise a single paused frame loaded lazily.
 function trCardHtml(v, i, rank) {
     if (v.paid) return `<button class="tr-card" style="animation-delay:${i * 45}ms" onclick="trOpen('${trEsc(v.id)}')" aria-label="Paid reel"><div class="tr-lock"><img class="sx-star sx-emo" src="/api/starEmoji?v=1" alt=""></div></button>`;
-    const media = v.thumb ? `<img class="tr-vid on" loading="lazy" decoding="async" onload="this.classList.add('ld')" src="${trEsc(v.thumb)}" alt="">` : `<video class="tr-vid" data-src="${trEsc(v.src || '/api/videoStream/' + v.id)}#t=0.1" muted playsinline preload="none"></video>`;
+    const media = v.thumb ? `<img class="tr-vid on" loading="lazy" decoding="async" onload="this.classList.add('ld')" src="${trEsc(v.thumb)}" alt="">` : '<span class="tr-ph"><i class="fas fa-play"></i></span>';
     return `<button class="tr-card" style="animation-delay:${i * 45}ms" onclick="trOpen('${trEsc(v.id)}')" aria-label="Reel by ${trEsc(v.author_name)}">${media}
         <span class="tr-shade"></span>${rank ? `<span class="tr-rank">${rank}</span>` : ''}
         ${v.author_photo ? `<img class="tr-ava" loading="lazy" src="${trEsc(v.author_photo)}" onerror="this.style.display='none'">` : ''}
@@ -32,8 +32,8 @@ function trCardHtml(v, i, rank) {
 }
 // Cards without a poster fetch one frame only when scrolled into view (keeps data and RAM low)
 function trObserve(rail) {
-    const vids = rail.querySelectorAll('video[data-src]');
-    if (!vids.length) return null;
+    return null;   // thumbnails never load video (saves RAM/data on weak phones)
+    const vids = [];
     const io = new IntersectionObserver((es) => es.forEach(e => {
         if (!e.isIntersecting) return;
         const v = e.target; io.unobserve(v);
@@ -54,7 +54,7 @@ window.feedReelsRow = async (slot) => {
             const l = await r.json(); FR.pool = Array.isArray(l) ? l : []; FR.at = Date.now();
         }
         if (FR.pool.length < 3) return '';
-        const n = Math.min(6, FR.pool.length), start = (slot * 4) % FR.pool.length;
+        const n = Math.min(5, FR.pool.length), start = (slot * 4) % FR.pool.length;
         const list = Array.from({ length: n }, (_, k) => FR.pool[(start + k) % FR.pool.length]);
         return `<section class="fr-row"><div class="fr-head"><span><i class="fas fa-play-circle"></i> Reels</span><button onclick="enterShorts()">See all</button></div><div class="tr-rail no-scrollbar fr-rail">${list.map((v, i) => trCardHtml(v, i, 0)).join('')}</div></section>`;
     } catch (e) { return ''; }
