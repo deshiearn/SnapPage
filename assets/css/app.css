@@ -1262,3 +1262,6 @@ img.ce-inl{width:1.3em;height:1.3em;vertical-align:-.25em;display:inline-block}
 .pg-cnt{font-size:12px;opacity:.6;text-align:right;margin-top:4px}
 .pg-body mark{background:rgba(255,214,10,.45);color:inherit;border-radius:3px;padding:0 2px}.pg-body hr{border:0;border-top:1px solid var(--app-sep,rgba(0,0,0,.15));margin:16px 0}
 .pg-fig{margin:12px 0}.pg-fig img{width:100%;border-radius:12px;display:block}.pg-fig figcaption{font-size:12px;opacity:.6;text-align:center;margin-top:4px}
+
+.cmp-poll{padding:8px 14px 12px;display:flex;flex-direction:column;gap:8px}.cmp-poll input{width:100%;padding:10px 12px;border-radius:10px;background:rgba(120,120,128,.12);font-size:16px}
+.cp-o{display:flex;gap:6px;align-items:center}.cp-o button{padding:8px;opacity:.6}.cp-add{align-self:flex-start;color:var(--app-accent,#0a84ff);font-weight:600;padding:4px 2px}
