@@ -2412,10 +2412,19 @@ app.post('/api/getComments', async (req, res) => {
 
 app.post('/api/addComment', async (req, res) => {
     const { initData, postId, contentType = 'post', parentId } = req.body;
-    const text = String(req.body.text || '').slice(0, 1000);
+    let text = String(req.body.text || '').slice(0, 1000);
     const tgUser = validateTGData(initData);
     if (!tgUser) return res.status(403).json({ error: "Unauthorized" });
     if (!text.trim()) return res.status(400).json({ error: "Empty comment" });
+    // custom (Premium) emoji tokens are only kept for Premium / Verified users
+    if (/\[\[ce:\d{5,30}\]\]/.test(text)) {
+        try {
+            const { data: pu } = await supabase.from('users').select('is_verified,premium_until').eq('tg_id', tgUser.id.toString()).maybeSingle();
+            const ok = pu && (pu.is_verified || isPremiumActive(pu.premium_until)) || tgUser.id.toString() === FOUNDER_ID;
+            let n = 0; text = text.replace(/\[\[ce:\d{5,30}\]\]/g, m => (ok && ++n <= 12 ? m : ''));
+            if (!text.trim()) return res.status(400).json({ error: "Custom emoji are for Premium members" });
+        } catch (e) {}
+    }
 
     try {
         const { data: user } = await supabase.from('users').select('name').eq('tg_id', tgUser.id.toString()).maybeSingle();

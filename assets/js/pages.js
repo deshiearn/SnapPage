@@ -12,7 +12,7 @@
     };
     const ago = (d) => { const s = (Date.now() - new Date(d)) / 1000; return s < 3600 ? Math.max(1, Math.round(s / 60)) + 'm' : s < 86400 ? Math.round(s / 3600) + 'h' : Math.round(s / 86400) + 'd'; };
     // ---- rich text: safe mini-markup (escaped first, then converted) ----
-    const inline = (s) => s
+    const inline = (s) => ceHtml(s)
         .replace(/`([^`\n]+)`/g, '<code>$1</code>')
         .replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>')
         .replace(/__([^_\n]+)__/g, '<i>$1</i>')
@@ -33,7 +33,7 @@
         });
         return out.join('');
     };
-    const plain = (t) => String(t || '').replace(/\[([^\]]*)\]\(https?:[^)]*\)/g, '$1').replace(/(\*\*|__|\+\+|~~|\|\||`)/g, '').replace(/^(# |&gt; |> |- |\d+\. )/gm, '');
+    const plain = (t) => cePlain(t).replace(/\[([^\]]*)\]\(https?:[^)]*\)/g, '$1').replace(/(\*\*|__|\+\+|~~|\|\||`)/g, '').replace(/^(# |&gt; |> |- |\d+\. )/gm, '');
     window.pgLinkOk = () => {
         const r = document.getElementById('pgLinkRow'), t = document.getElementById('pgText'), inp = document.getElementById('pgLinkUrl');
         const u = inp.value.trim(); if (!/^https?:\/\/\S{3,}$/i.test(u)) return alert('Enter a valid link starting with https://');
@@ -48,6 +48,7 @@
         const line = (pre) => { const ls = v.lastIndexOf('\n', s - 1) + 1; t.value = v.slice(0, ls) + pre + v.slice(ls); t.focus(); t.setSelectionRange(s + pre.length, e + pre.length); };
         if (k === 'b') wrap('**', '**', 'bold'); else if (k === 'i') wrap('__', '__', 'italic'); else if (k === 'u') wrap('++', '++', 'underline');
         else if (k === 's') wrap('~~', '~~', 'strike'); else if (k === 'sp') wrap('||', '||', 'spoiler'); else if (k === 'c') wrap('`', '`', 'code');
+        else if (k === 'e') { openEmojiPicker('pgText'); return; }
         else if (k === 'h') line('# '); else if (k === 'q') line('> '); else if (k === 'ul') line('- '); else if (k === 'ol') line('1. ');
         else if (k === 'a') { const r = document.getElementById('pgLinkRow'); if (r) { r.style.display = 'flex'; r.dataset.s = s; r.dataset.e = e; document.getElementById('pgLinkUrl').focus(); } return; }
         try { tg.HapticFeedback.selectionChanged(); } catch (e) {}
@@ -175,7 +176,7 @@
         o.innerHTML = bar(a ? 'Edit Article' : 'New Article', `<button class="txt" onclick="pgSaveArticle(${a ? a.id : 0})">${a ? 'Save' : 'Publish'}</button>`) + `<div class="pg-body">
             <div class="ios-group"><div class="ios-field"><label>Title</label><input id="pgTitle" maxlength="120" placeholder="Article title" value="${esc(a && a.title)}"></div></div>
             <div class="ios-head">Article</div>
-            <div class="pg-tb">${[['b','<b>B</b>'],['i','<i>I</i>'],['u','<u>U</u>'],['s','<s>S</s>'],['sp','<i class="fas fa-eye-slash"></i>'],['c','<i class="fas fa-code"></i>'],['a','<i class="fas fa-link"></i>'],['h','H'],['q','<i class="fas fa-quote-left"></i>'],['ul','<i class="fas fa-list-ul"></i>'],['ol','<i class="fas fa-list-ol"></i>']].map(x => `<button type="button" onmousedown="event.preventDefault()" onclick="pgFmt('${x[0]}')">${x[1]}</button>`).join('')}</div>
+            <div class="pg-tb">${[['b','<b>B</b>'],['i','<i>I</i>'],['u','<u>U</u>'],['s','<s>S</s>'],['sp','<i class="fas fa-eye-slash"></i>'],['c','<i class="fas fa-code"></i>'],['a','<i class="fas fa-link"></i>'],['h','H'],['q','<i class="fas fa-quote-left"></i>'],['ul','<i class="fas fa-list-ul"></i>'],['ol','<i class="fas fa-list-ol"></i>'],['e','🙂']].map(x => `<button type="button" onmousedown="event.preventDefault()" onclick="pgFmt('${x[0]}')">${x[1]}</button>`).join('')}</div>
             <div id="pgLinkRow" class="pg-linkrow" style="display:none"><input id="pgLinkUrl" value="https://" inputmode="url" autocapitalize="off"><button type="button" onclick="pgLinkOk()">Add link</button></div>
             <textarea class="ios-area" id="pgText" rows="14" maxlength="20000" placeholder="Write your article… Use the toolbar above for bold, italic, links, lists and more. (blank line = new paragraph)">${esc(a && a.body)}</textarea>
             ${a ? `<div class="pg-actions"><button class="pg-btn red" onclick="pgDelArticle(${a.id})"><i class="fas fa-trash-alt"></i> Delete article</button></div>` : ''}</div>`;
