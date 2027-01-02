@@ -1202,10 +1202,15 @@ img.sx-emo{object-fit:contain;animation:sxEmoPulse 2.6s ease-in-out infinite;tra
 
 .ch-b{position:relative}.ch-tk{font-size:10px;margin-left:6px;opacity:.7;letter-spacing:-2px;white-space:nowrap;float:right;margin-top:6px}.ch-tk.seen{opacity:1;color:#8fd3ff}.ch-tk.pend{letter-spacing:0;font-size:9px}
 
-.fd-nft{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
-.fd-ne{position:absolute;width:26px;height:26px;opacity:0;animation:fdIn .9s cubic-bezier(.2,.8,.2,1) forwards,fdFloat 4s ease-in-out infinite}
-.fd-ne.up{--from:-40px}.fd-ne.dn{--from:40px}
-@keyframes fdIn{from{opacity:0;transform:translateY(var(--from)) scale(.5)}to{opacity:.95;transform:none}}
-@keyframes fdFloat{0%,100%{translate:0 0}50%{translate:0 -6px}}
-body.lite .fd-ne{animation:none;opacity:.9}
+/* Founder NFT emojis: arc around the photo + faint pattern */
+.fd-avwrap{position:relative}
+.fd-nft{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none;z-index:3}
+.fd-ne{position:absolute;left:0;top:0;width:36px;height:36px;margin:-18px 0 0 -18px;opacity:0;transform:translate(0,0) scale(.3);animation:fdPop .8s cubic-bezier(.2,1.3,.3,1) var(--d,0s) forwards}
+.fd-ne img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 7px rgba(255,255,255,.55)) drop-shadow(0 2px 6px rgba(120,60,255,.5));animation:fdBob var(--f,4s) ease-in-out var(--d,0s) infinite}
+@keyframes fdPop{to{opacity:1;transform:translate(var(--x),var(--y)) scale(1)}}
+@keyframes fdBob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-5px) rotate(5deg)}}
+.fd-bg{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.fd-bg img{position:absolute;width:22px;height:22px;opacity:0;animation:fdFade 1.2s ease var(--d,0s) forwards;filter:saturate(.6)}
+@keyframes fdFade{to{opacity:.16}}
+body.lite .fd-ne,body.lite .fd-bg img{animation-duration:.01ms}body.lite .fd-ne img{animation:none}
 .ch-input{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}.ch-input textarea{font-size:16px}

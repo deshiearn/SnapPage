@@ -41,7 +41,7 @@ fs.writeFileSync(path.join(out, '_headers'), `/assets/*
 fs.writeFileSync(path.join(out, 'robots.txt'), 'User-agent: *\nAllow: /\nDisallow: /admin\n\nSitemap: https://snappages.pages.dev/sitemap.xml\n');
 fs.writeFileSync(path.join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://snappages.pages.dev/</loc><lastmod>${new Date().toISOString().slice(0, 10)}</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url></urlset>\n`);
 // Pages Functions only for cached media; everything else is plain static (unlimited free requests)
-fs.writeFileSync(path.join(out, '_routes.json'), JSON.stringify({ version: 1, include: ['videoStream', 'tgImage', 'tgVideo', 'customEmoji', 'channelPhoto', 'badgeEmoji', 'founderEmoji'].map(n => `/api/${n}/*`), exclude: [] }));
+fs.writeFileSync(path.join(out, '_routes.json'), JSON.stringify({ version: 1, include: ['videoStream', 'tgImage', 'tgVideo', 'customEmoji', 'channelPhoto', 'badgeEmoji', 'founderEmoji', 'premBadgeEmoji', 'starEmoji'].map(n => `/api/${n}/*`), exclude: [] }));
 // /admin lives on the backend (needs the Render server + Telegram data) -> redirect, query string is kept
 fs.writeFileSync(path.join(out, '_redirects'), `/admin ${API}/admin 302\n/admin/ ${API}/admin 302\n`);
 const left = [];

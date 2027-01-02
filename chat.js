@@ -93,10 +93,11 @@ function register({ app, supabase, validateTGData, isRealTgId, bot, requireAdmin
 
     // ---------- helpers ----------
     const pair = (a, b) => (a < b ? [a, b] : [b, a]);
+    const vBadge = (u) => { const b = !!u.is_verified, p = !!u.premium_until && new Date(u.premium_until).getTime() > Date.now(); return b && p ? 3 : b ? true : p ? 2 : false; };
     async function people(ids) {
         if (!ids.length) return {};
-        const { data } = await supabase.from('users').select('tg_id,name,username,photo_url,is_verified').in('tg_id', ids);
-        const m = {}; (data || []).forEach(u => { m[u.tg_id] = { id: u.tg_id, name: u.name || 'User', username: u.username || '', photo: u.photo_url || '', verified: !!u.is_verified }; });
+        const { data } = await supabase.from('users').select('tg_id,name,username,photo_url,is_verified,premium_until').in('tg_id', ids);
+        const m = {}; (data || []).forEach(u => { m[u.tg_id] = { id: u.tg_id, name: u.name || 'User', username: u.username || '', photo: u.photo_url || '', verified: vBadge(u) }; });
         return m;
     }
     async function blocked(a, b) {
@@ -142,7 +143,7 @@ function register({ app, supabase, validateTGData, isRealTgId, bot, requireAdmin
             if (error) ({ data, error } = await supabase.from('users').select('tg_id,name,username,photo_url,last_active_date,is_verified').neq('tg_id', id).not('tg_id', 'like', 'g%').order('last_active_date', { ascending: false, nullsFirst: false }).limit(50));
             if (error) throw error;
             res.set('Cache-Control', 'no-store');
-            res.json({ users: (data || []).filter(u => /^\d+$/.test(String(u.tg_id))).map(u => ({ id: String(u.tg_id), name: u.name || 'User', username: u.app_username || u.username || '', photo: u.photo_url || '', last: u.last_active_date || '', verified: !!u.is_verified || !!(u.premium_until && new Date(u.premium_until) > new Date()) })) });
+            res.json({ users: (data || []).filter(u => /^\d+$/.test(String(u.tg_id))).map(u => ({ id: String(u.tg_id), name: u.name || 'User', username: u.app_username || u.username || '', photo: u.photo_url || '', last: u.last_active_date || '', verified: vBadge(u)})) });
         } catch (e) { res.status(500).json({ error: 'Could not load people' }); }
     });
     // Premium emoji packs (custom emoji sets configured in Admin); cached for 1 hour
