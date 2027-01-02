@@ -170,6 +170,7 @@
                     <input id="adLink" class="w-full bg-gray-50 border rounded-lg p-2 text-sm outline-none" placeholder="Link https://… or https://t.me/…">
                     <input id="adBtn" maxlength="24" class="w-full bg-gray-50 border rounded-lg p-2 text-sm outline-none" placeholder="Button text (e.g. Join now)">
                     <input type="file" id="adImage" accept="image/*" class="text-xs w-full">
+                    <input id="adImageUrl" class="w-full bg-gray-50 border rounded-lg p-2 text-sm outline-none" placeholder="…or image URL https://… (used if no photo is uploaded)">
                     <div class="flex gap-2">
                         <button onclick="saveAd()" class="flex-1 bg-blue-600 text-white py-2 rounded-lg text-sm font-bold">Save Ad</button>
                         <button onclick="resetAdForm()" class="px-4 bg-gray-200 text-gray-700 py-2 rounded-lg text-sm font-bold">Clear</button>
@@ -267,7 +268,8 @@
                     <div id="chReports" class="text-xs mt-2"></div>
                 </div>
                 <div class="bg-white p-4 rounded-2xl border">
-                    <h4 class="font-bold text-sm mb-2"><i class="fas fa-rectangle-ad text-orange-500"></i> Mini Ads</h4>
+                    <h4 class="font-bold text-sm mb-2"><i class="fas fa-rectangle-ad text-orange-500"></i> Mini Ads (Mini Empire)</h4>
+                    <label class="flex items-center justify-between text-sm py-1 mb-1"><span>Show Mini Ads in the app (ads + "Watch ad" reward)</span><input id="maOn" type="checkbox"></label>
                     <div class="grid grid-cols-2 gap-2 text-xs">
                         <label class="block col-span-2"><span class="text-gray-500">Secret (from Mini Ads panel) <b id="maSecretState"></b></span><input id="maSecret" type="password" autocomplete="off" placeholder="Paste new secret to replace" class="w-full bg-gray-50 border rounded-lg p-2 mt-0.5 outline-none"></label>
                         <label class="block"><span class="text-gray-500">Stars per ad</span><input id="maReward" type="number" min="0" class="w-full bg-gray-50 border rounded-lg p-2 mt-0.5 outline-none"></label>
@@ -846,10 +848,10 @@
         async function loadMads() {
             const d = await adminFetch('/api/admin/mads/get'); if (!d || d.error) return;
             $('maSecretState').innerText = d.secretSet ? '✓ set' : '✗ not set'; $('maSecretState').style.color = d.secretSet ? '#30d158' : '#ff453a';
-            $('maReward').value = d.reward; $('maMax').value = d.dailyMax; $('maUrl').innerText = location.origin + '/mads-reward?user=[userId]';
+            $('maOn').checked = d.on !== false; $('maReward').value = d.reward; $('maMax').value = d.dailyMax; $('maUrl').innerText = location.origin + '/mads-reward?user=[userId]';
         }
         window.saveMads = async () => {
-            const d = await adminFetch('/api/admin/mads/save', { secret: $('maSecret').value, reward: $('maReward').value, dailyMax: $('maMax').value });
+            const d = await adminFetch('/api/admin/mads/save', { on: $('maOn').checked, secret: $('maSecret').value, reward: $('maReward').value, dailyMax: $('maMax').value });
             if (d && d.success) { $('maSecret').value = ''; showAlert('Saved'); loadMads(); } else showAlert((d && d.error) || 'Failed');
         };
 
@@ -937,16 +939,16 @@
                 <button onclick="toggleAd(${a.id}, ${!a.active})" class="text-gray-600 text-xs font-bold">${a.active ? 'Pause' : 'Resume'}</button>
                 <button onclick="deleteAd(${a.id})" class="text-red-500 text-xs font-bold">Delete</button></div>`).join('') : '<p class="text-center text-xs text-gray-400">No ads yet.</p>';
         }
-        window.resetAdForm = () => { ['adId','adTitle','adBody','adLink','adBtn'].forEach(i => document.getElementById(i).value = ''); document.getElementById('adImage').value = ''; document.getElementById('adFormTitle').textContent = 'New Ad'; };
+        window.resetAdForm = () => { ['adId','adTitle','adBody','adLink','adBtn','adImageUrl'].forEach(i => document.getElementById(i).value = ''); document.getElementById('adImage').value = ''; document.getElementById('adFormTitle').textContent = 'New Ad'; };
         window.editAd = (id) => { const a = adRows.find(x => x.id === id); if (!a) return;
-            adId.value = a.id; adTitle.value = a.title || ''; adBody.value = a.body || ''; adLink.value = a.link_url || ''; adBtn.value = a.button_text || '';
+            adId.value = a.id; adTitle.value = a.title || ''; adBody.value = a.body || ''; adLink.value = a.link_url || ''; adBtn.value = a.button_text || ''; adImageUrl.value = a.image_url || '';
             document.getElementById('adFormTitle').textContent = 'Edit Ad'; scrollTo({ top: 0, behavior: 'smooth' }); };
         window.saveAd = async () => {
             const st = document.getElementById('adStatus'); st.textContent = 'Saving…'; st.className = 'text-xs text-gray-500';
             let imageBase64 = null; const f = document.getElementById('adImage').files[0];
             if (f) imageBase64 = await new Promise(res => { const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => { const k = Math.min(1, 1080 / Math.max(im.width, im.height)); const c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', 0.82)); }; im.src = r.result; }; r.readAsDataURL(f); });
             const existing = adRows.find(x => String(x.id) === adId.value);
-            const d = await adminFetch('/api/admin/saveAd', { id: adId.value || undefined, title: adTitle.value, body: adBody.value, link_url: adLink.value, button_text: adBtn.value, imageBase64, image_url: existing ? existing.image_url : '', active: existing ? existing.active : true });
+            const d = await adminFetch('/api/admin/saveAd', { id: adId.value || undefined, title: adTitle.value, body: adBody.value, link_url: adLink.value, button_text: adBtn.value, imageBase64, image_url: (document.getElementById('adImageUrl').value || '').trim(), active: existing ? existing.active : true });
             if (d && d.success) { st.textContent = '✅ Saved'; st.className = 'text-xs text-green-600'; resetAdForm(); loadAds(); }
             else { st.textContent = '❌ ' + ((d && d.error) || 'Failed'); st.className = 'text-xs text-red-500'; }
         };
