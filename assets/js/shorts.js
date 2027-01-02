@@ -101,7 +101,7 @@ function renderShortItem(v) {
         </div>
 
         <div class="rl-info">
-            <div class="rl-author" onclick="openProfile('${v.author_id}')"><b>${escapeHtml(v.author_name || 'User')}${verifiedIcon}</b></div>
+            <div class="rl-author" onclick="openProfile('${v.author_id}')"><b>${premStar(v.author_verified)}${escapeHtml(v.author_name || 'User')}${verifiedIcon}</b></div>
             <p class="rl-cap caption-clamp" data-full="${escapeHtml(v.caption || '').replace(/"/g, '&quot;')}">${captionHtml}</p>
             <button onclick="toggleCaption(this)" class="hidden see-more-btn rl-more">more</button>
         </div>

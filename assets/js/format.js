@@ -21,8 +21,10 @@ function linkifyBotMentions(escapedText) {
 }
 
 // Verified (blue badge) accounts and channels show a premium emoji instead of the blue check; the founder gets their own emoji
-const premBadge = (on) => on === 2 ? ' <img class="ce pbadge" src="/api/premBadgeEmoji?v=1" alt="Premium" loading="lazy" decoding="async">' : (on ? ' <img class="ce pbadge" src="/api/badgeEmoji?v=2" alt="Verified" loading="lazy" decoding="async">' : '');
-const myBadge = () => (window.currentUser && (currentUser.is_verified ? true : (currentUser.is_premium ? 2 : false))) || false;
+// badge value: true = blue (Admin verified), 2 = Premium star, 3 = both. Star goes BEFORE the name, blue check AFTER it.
+const premStar = (v) => (v === 2 || v === 3) ? '<img class="ce pbadge" src="/api/premBadgeEmoji?v=1" alt="Premium" loading="lazy" decoding="async"> ' : '';
+const premBadge = (v) => (v === true || v === 3) ? ' <img class="ce pbadge" src="/api/badgeEmoji?v=2" alt="Verified" loading="lazy" decoding="async">' : '';
+const myBadge = () => { const u = window.currentUser || {}; return u.is_verified && u.is_premium ? 3 : u.is_verified ? true : u.is_premium ? 2 : false; };
 const founderBadge = (cls) => `<img class="ce ${cls || 'pbadge'}" src="/api/founderEmoji?v=1" alt="Founder" loading="lazy" decoding="async">`;
 
 function entitiesToHtml(text, entities, level) {

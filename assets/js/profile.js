@@ -30,7 +30,9 @@ window.openProfile = async (authorId) => {
 
 function renderProfile(p) {
     const isChannel = p.type === 'channel';
-    const verified = premBadge(p.founder ? true : p.verified);
+    const vv = p.founder ? (p.verified === 2 || p.verified === 3 ? 3 : true) : p.verified;
+    const verified = premBadge(vv), star = premStar(vv);
+    const vby = (vv === true || vv === 3) ? '<div class="pf-vby"><i class="fas fa-circle-check"></i> Verified by SnapPages</div>' : '';
     const handle = p.handle || p.username;
     const followBtn = p.isSelf
         ? `<button onclick="closeSheet('profileModalBg','profileSheet');openEditProfile()" class="follow-btn following"><i class="fas fa-pen"></i> ${t('edit_profile')}</button>`
@@ -49,7 +51,7 @@ function renderProfile(p) {
             ${p.founder
                 ? `<div class="fd-avwrap"><img class="fd-crown fd-emoji" src="/api/founderEmoji?v=1" alt="Founder"><div class="fd-ring"><img src="${p.photo}" class="pf-avatar" onerror="this.src='https://ui-avatars.com/api/?name=U'"></div></div>`
                 : `<img src="${p.photo}" class="pf-avatar" onerror="this.src='https://ui-avatars.com/api/?name=U'">`}
-            <h2 class="pf-name">${escapeHtml(p.name || 'User')}${verified}</h2>
+            <h2 class="pf-name">${star}${escapeHtml(p.name || 'User')}${verified}</h2>${vby}
             ${founder}
             <p class="pf-handle">${isChannel ? 'Channel' : ''}${handle ? ' · @' + escapeHtml(handle) : ''}</p>
         </div>

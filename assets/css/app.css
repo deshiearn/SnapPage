@@ -1197,3 +1197,5 @@ img.sx-emo{object-fit:contain;animation:sxEmoPulse 2.6s ease-in-out infinite;tra
 .tr-card img.tr-vid.ld{opacity:1;transform:none}
 .tr-card video.tr-vid{transition:opacity .55s ease}
 .tr-ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.55);font-size:22px;background:linear-gradient(160deg,#3a3a3c,#141416)}
+
+.pf-vby{font-size:12px;color:var(--app-hint,#8e8e93);text-align:center;margin-top:2px}.pf-vby i{color:#0a84ff;margin-right:3px}

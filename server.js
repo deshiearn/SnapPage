@@ -14,6 +14,8 @@ try { app.use(require('compression')()); } catch (e) { console.warn('compression
 
 app.use(cors({ maxAge: 7200 }));   // browsers remember the CORS preflight for 2 h instead of sending OPTIONS before every POST
 // Smaller JSON: drop null fields from list responses (a client reading a missing field gets undefined, same falsy as null)
+// badge state: true = blue (admin verified), 2 = Premium star, 3 = both
+const vState = (blue, prem) => (blue && prem) ? 3 : blue ? true : prem ? 2 : false;
 const SLIM = new Set(['/api/getPosts', '/api/getShorts', '/api/topReels', '/api/feedReels', '/api/getComments']);
 app.use((req, res, next) => {
     if (!SLIM.has(req.path)) return next();
@@ -1530,7 +1532,7 @@ function followErr(e) {
 // Who owns a followee? (a user is their own owner; a channel's owners are the users who added it)
 async function resolveFollowee(targetId) {
     let u = (await getUserMetaBatch([String(targetId)]))[String(targetId)];
-    if (u) return { type: 'user', premium: !!(((await getUserMetaBatch([String(u.tg_id)]))[String(u.tg_id)]) || {}).is_tg_premium, owners: [String(u.tg_id)], name: u.name, username: u.username, photo: u.photo_url, verified: u.is_verified ? true : (u.snap_premium ? 2 : false), ownerVerified: !!u.is_verified || !!u.snap_premium, ownerId: String(u.tg_id) };
+    if (u) return { type: 'user', premium: !!(((await getUserMetaBatch([String(u.tg_id)]))[String(u.tg_id)]) || {}).is_tg_premium, owners: [String(u.tg_id)], name: u.name, username: u.username, photo: u.photo_url, verified: vState(u.is_verified, u.snap_premium), ownerVerified: !!u.is_verified || !!u.snap_premium, ownerId: String(u.tg_id) };
     const hit = (await getChannelMap()).get(String(targetId));
     if (!hit && /^-?\d{6,}$/.test(String(targetId))) {      // channel missing from the owner list: still show a profile built from its posts
         const { data: pr } = await supabase.from('posts').select('author_name').eq('author_id', String(targetId)).eq('type', 'channel').limit(1);
@@ -1538,7 +1540,7 @@ async function resolveFollowee(targetId) {
         const row = (pr && pr[0]) || (vr && vr[0]);
         if (row) return { type: 'channel', owners: [], name: row.author_name || 'Channel', username: '', photo: `/api/channelPhoto/${targetId}?v=2`, verified: false, ownerVerified: false, ownerId: '' };
     }
-    if (hit) return { type: 'channel', owners: [String(hit.owner.tg_id)], name: hit.ch.title || hit.ch.name || 'Channel', username: hit.ch.username || '', photo: hit.ch.photo || '', verified: (hit.ch.verified || hit.owner.is_verified) ? true : (hit.owner.snap_premium ? 2 : false), ownerVerified: !!(hit.owner.is_verified || hit.owner.snap_premium), ownerId: String(hit.owner.tg_id) };
+    if (hit) return { type: 'channel', owners: [String(hit.owner.tg_id)], name: hit.ch.title || hit.ch.name || 'Channel', username: hit.ch.username || '', photo: hit.ch.photo || '', verified: vState(hit.ch.verified || hit.owner.is_verified, hit.owner.snap_premium), ownerVerified: !!(hit.owner.is_verified || hit.owner.snap_premium), ownerId: String(hit.owner.tg_id) };
     return null;
 }
 
@@ -1708,13 +1710,13 @@ async function enrichAuthors(items) {
                 if (hit.ch.name) liveName = hit.ch.name;
                 if (hit.ch.username) username = hit.ch.username;
                 // A channel inherits its owner's badge AND referral level
-                verified = (hit.ch.verified || hit.owner.is_verified) ? true : (hit.owner.snap_premium ? 2 : false);
+                verified = !!(hit.ch.verified || hit.owner.is_verified); snapPrem = !!hit.owner.snap_premium;
                 const oid = String(hit.owner.tg_id);
                 if (ownerLevels[oid] === undefined) ownerLevels[oid] = await getUserLevelCached(oid, hit.owner.is_verified || hit.owner.snap_premium);
                 level = ownerLevels[oid];
             }
         }
-        return { ...item, ...(liveName ? { author_name: liveName } : {}), author_photo: photo, author_level: level, author_username: username, author_verified: (verified || String(item.author_id) === FOUNDER_ID) ? true : (snapPrem ? 2 : false), author_premium: premium, author_founder: item.type === 'user' && String(item.author_id) === FOUNDER_ID };
+        return { ...item, ...(liveName ? { author_name: liveName } : {}), author_photo: photo, author_level: level, author_username: username, author_verified: vState(verified || String(item.author_id) === FOUNDER_ID, snapPrem), author_premium: premium, author_founder: item.type === 'user' && String(item.author_id) === FOUNDER_ID };
     }));
 }
 
@@ -2297,12 +2299,12 @@ app.post('/api/searchAll', async (req, res) => {
             const out = [];
             let { data: us, error } = await supabase.from('users').select('tg_id, name, username, app_username, photo_url, is_verified, premium_until').or(`name.ilike.%${handle}%,username.ilike.%${handle}%,app_username.ilike.%${handle}%`).not('tg_id', 'like', 'g%').limit(8);
             if (error) ({ data: us } = await supabase.from('users').select('tg_id, name, username, photo_url, is_verified').or(`name.ilike.%${handle}%,username.ilike.%${handle}%`).not('tg_id', 'like', 'g%').limit(8));
-            (us || []).forEach(u => out.push({ id: String(u.tg_id), type: 'user', name: u.name, username: u.app_username || u.username || '', photo: u.photo_url || '', verified: (u.is_verified || String(u.tg_id) === FOUNDER_ID) ? true : (isPremiumActive(u.premium_until) ? 2 : false), founder: String(u.tg_id) === FOUNDER_ID }));
+            (us || []).forEach(u => out.push({ id: String(u.tg_id), type: 'user', name: u.name, username: u.app_username || u.username || '', photo: u.photo_url || '', verified: vState(u.is_verified || String(u.tg_id) === FOUNDER_ID, isPremiumActive(u.premium_until)), founder: String(u.tg_id) === FOUNDER_ID }));
             const lc = handle.toLowerCase();
             (await getChannelMap()).forEach((v, id) => {
                 if (out.length >= 12) return;
                 const nm = String(v.ch.name || v.ch.title || ''), un = String(v.ch.username || '');
-                if (nm.toLowerCase().includes(lc) || (un !== 'private' && un.toLowerCase().includes(lc))) out.push({ id, type: 'channel', name: nm, username: un === 'private' ? '' : un, photo: v.ch.photo || '', verified: (v.ch.verified || v.owner.is_verified) ? true : (v.owner.snap_premium ? 2 : false) });
+                if (nm.toLowerCase().includes(lc) || (un !== 'private' && un.toLowerCase().includes(lc))) out.push({ id, type: 'channel', name: nm, username: un === 'private' ? '' : un, photo: v.ch.photo || '', verified: vState(v.ch.verified || v.owner.is_verified, v.owner.snap_premium) });
             });
             return out;
         })();
@@ -2350,7 +2352,7 @@ app.post('/api/getComments', async (req, res) => {
         const rows = data || [];
         try {      // live name + photo for each commenter (one cached batch lookup)
             const metas = await getUserMetaBatch([...new Set(rows.map(c => String(c.author_id)))]);
-            rows.forEach(c => { const m = metas[String(c.author_id)]; if (m) { c.author_photo = m.photo_url || ''; if (m.name) c.author_name = m.name; c.author_verified = (!!m.is_verified || String(c.author_id) === FOUNDER_ID) ? true : (m.snap_premium ? 2 : false); c.author_premium = !!m.is_tg_premium; } });
+            rows.forEach(c => { const m = metas[String(c.author_id)]; if (m) { c.author_photo = m.photo_url || ''; if (m.name) c.author_name = m.name; c.author_verified = vState(m.is_verified || String(c.author_id) === FOUNDER_ID, m.snap_premium); c.author_premium = !!m.is_tg_premium; } });
         } catch (e) { /* names/photos are cosmetic */ }
         res.json(rows);
     } catch (e) {
