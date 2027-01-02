@@ -160,7 +160,7 @@ function chMsgHtml(m, i, arr, readIdx) {
     const prev = arr[i - 1], next = arr[i + 1];
     const gap = !prev || new Date(m.at) - new Date(prev.at) > 15 * 60000;
     const first = gap || prev.mine !== m.mine, last = !next || next.mine !== m.mine || new Date(next.at) - new Date(m.at) > 15 * 60000;
-    return (gap ? `<div class="ch-time">${chTime(m.at)}</div>` : '') + `<div class="ch-b ${m.mine ? 'me' : 'th'} ${first ? 'f' : ''} ${last ? 'l' : ''} ${m.pending ? 'pend' : ''} ${chIsJumbo(m.body) ? 'jumbo' : ''}" data-id="${m.id || ''}">${chRich(m.body)}${m.mine ? (m.pending ? '<i class="ch-tk pend fas fa-clock"></i>' : (m._seen ? '<span class="ch-tk seen">✓✓</span>' : '<span class="ch-tk">✓</span>')) : ''}</div>` + (m.mine && i === readIdx ? '<div class="ch-read">Read</div>' : '');
+    return (gap ? `<div class="ch-time">${chTime(m.at)}</div>` : '') + `<div class="ch-b ${m.mine ? 'me' : 'th'} ${first ? 'f' : ''} ${last ? 'l' : ''} ${m.pending ? 'pend' : ''} ${chIsJumbo(m.body) ? 'jumbo' : ''}" data-id="${m.id || ''}">${m.reply ? `<div class="ch-rp" onclick="chJump(${m.reply.id})"><b>${m.reply.mine ? 'You' : chEsc((CH.cur && CH.cur.peer.name) || '')}</b><span>${m.reply.body ? chEsc(chPlain(m.reply.body)) : '<i>Deleted message</i>'}</span></div>` : ''}${m.deleted ? '<i class="ch-del">Message deleted</i>' : chRich(m.body)}${m.edited && !m.deleted ? '<span class="ch-ed">edited</span>' : ''}${m.mine ? (m.pending ? '<i class="ch-tk pend fas fa-clock"></i>' : (m._seen ? '<span class="ch-tk seen">✓✓</span>' : '<span class="ch-tk">✓</span>')) : ''}</div>` + (m.mine && i === readIdx ? '<div class="ch-read">Read</div>' : '');
 }
 function chDrawMsgs(bottom) {
     const clr = CH.cur ? parseInt(localStorage.getItem('chClr_' + CH.cur.id) || '0') : 0;
@@ -185,10 +185,16 @@ window.chMsgScroll = async (el) => {
 window.chSend = (e) => {
     e.preventDefault();
     const inp = document.getElementById('chInp'), body = inp.value.trim(); if (!body || !CH.cur) return false;
+    if (CH.editing) {
+        const em = CH.msgs.find(x => x.id === CH.editing); const eid = CH.editing; chCancelCtx(); inp.value = ''; chGrow(inp);
+        if (em && em.body !== body) { const old = em.body; em.body = body; em.edited = true; chDrawMsgs(false); chApi('edit', { thread: CH.cur.id, id: eid, body }).then(j => { if (j.error) { em.body = old; chDrawMsgs(false); chToast(j.error); } }); }
+        return false;
+    }
+    const reply = CH.replyTo; chCancelCtx();
     inp.value = ''; chGrow(inp); chHaptic('light'); CH.peerRead = false; CH.pu = (CH.pu || 0) + 1;
-    const cid = 'c' + Date.now(), m = { id: 0, cid, mine: true, body, at: new Date().toISOString(), pending: true };
+    const cid = 'c' + Date.now(), m = { id: 0, cid, mine: true, body, at: new Date().toISOString(), pending: true, reply: reply ? { id: reply.id, mine: reply.mine, body: reply.body } : null };
     CH.msgs.push(m); chDrawMsgs(true);
-    chApi('send', { thread: CH.cur.id, body, cid }).then(j => {
+    chApi('send', { thread: CH.cur.id, body, cid, reply: reply ? reply.id : undefined }).then(j => {
         if (j.error) { CH.msgs = CH.msgs.filter(x => x !== m); chDrawMsgs(true); inp.value = body; chToast(j.error); return; }
         m.id = j.msg.id; m.at = j.msg.at; m.pending = false; chDrawMsgs(true);
         const t = CH.threads.find(x => x.id === CH.cur.id); if (t) { t.last = body; t.mine = true; t.at = m.at; CH.threads.sort((a, b) => new Date(b.at) - new Date(a.at)); }
@@ -251,6 +257,10 @@ function chEvent(ev) {
         if (th) { th.last = ev.msg.body; th.mine = false; th.at = ev.msg.at; if (!(CH.view === 'conv' && CH.cur && CH.cur.id === ev.thread)) th.unread = (th.unread || 0) + 1; CH.threads.sort((a, b) => new Date(b.at) - new Date(a.at)); if (CH.view === 'list') chDrawThreads(); }
         else chLoadThreads();
         CH.unread = CH.threads.filter(x => x.unread > 0).length; chBadge();
+    } else if (ev.t === 'edit') {
+        const m = CH.msgs.find(x => x.id === ev.id); if (m && CH.cur && CH.cur.id === ev.thread) { m.body = ev.body; m.edited = true; chDrawMsgs(false); }
+    } else if (ev.t === 'del') {
+        const m = CH.msgs.find(x => x.id === ev.id); if (m && CH.cur && CH.cur.id === ev.thread) { m.body = ''; m.deleted = true; chDrawMsgs(false); }
     } else if (ev.t === 'read') {
         if (CH.view === 'conv' && CH.cur && CH.cur.id === ev.thread) { CH.peerRead = true; CH.pu = 0; chDrawMsgs(false); }
     } else if (ev.t === 'sent') {
@@ -403,3 +413,39 @@ window.chForwardSend = async (thread, k, id) => {
     const r = await chApi('send', { thread, fw: { k, id } });
     if (window.sxToast) sxToast(r && r.ok ? 'Sent to chat' : ((r && r.error) || 'Could not send'));
 };
+
+// ---- message menu: long-press (or right-click) a bubble -> Reply / Copy / Edit / Delete ----
+(function () {
+    let tm = null, sx = 0, sy = 0;
+    const find = (t) => { const b = t.closest && t.closest('#chMsgs .ch-b[data-id]'); return b && b.dataset.id ? b : null; };
+    const open = (b) => {
+        const m = CH.msgs.find(x => String(x.id) === b.dataset.id); if (!m || m.deleted || m.pending) return;
+        chHaptic('medium');
+        const items = [['fa-reply', 'Reply', `chReplyTo(${m.id})`, ''], ['fa-copy', 'Copy', `chCopyMsg(${m.id})`, '']];
+        if (m.mine && !/^\[\[fw:/.test(m.body)) items.push(['fa-pen', 'Edit', `chEditMsg(${m.id})`, '']);
+        if (m.mine) items.push(['fa-trash-alt', 'Delete', `chDelMsg(${m.id})`, 'red']);
+        chSheet('Message', items);
+    };
+    document.addEventListener('touchstart', (e) => { const b = find(e.target); if (!b) return; const p = e.touches[0]; sx = p.clientX; sy = p.clientY; clearTimeout(tm); tm = setTimeout(() => open(b), 450); }, { passive: true });
+    document.addEventListener('touchmove', (e) => { const p = e.touches[0]; if (Math.abs(p.clientX - sx) > 8 || Math.abs(p.clientY - sy) > 8) clearTimeout(tm); }, { passive: true });
+    ['touchend', 'touchcancel'].forEach(n => document.addEventListener(n, () => clearTimeout(tm), { passive: true }));
+    document.addEventListener('contextmenu', (e) => { const b = find(e.target); if (b) { e.preventDefault(); open(b); } });
+})();
+window.chCancelCtx = () => { CH.replyTo = null; CH.editing = null; const r = document.getElementById('chCtx'); if (r) r.remove(); };
+const chCtxBar = (icon, title, text) => {
+    const old = document.getElementById('chCtx'); if (old) old.remove();
+    const bar = document.getElementById('chBar'); if (!bar) return;
+    const d = document.createElement('div'); d.id = 'chCtx'; d.className = 'ch-ctx';
+    d.innerHTML = `<i class="fas ${icon}"></i><span><b>${chEsc(title)}</b><small>${chEsc(chPlain(text).slice(0, 80))}</small></span><button type="button" onclick="chCancelCtx();document.getElementById('chInp').value=''" aria-label="Cancel"><i class="fas fa-xmark"></i></button>`;
+    bar.parentNode.insertBefore(d, bar);
+    document.getElementById('chInp').focus();
+};
+window.chReplyTo = (id) => { const m = CH.msgs.find(x => x.id === id); if (!m) return; chCancelCtx(); CH.replyTo = { id, mine: m.mine, body: m.body }; chCtxBar('fa-reply', 'Reply to ' + (m.mine ? 'yourself' : CH.cur.peer.name), m.body); };
+window.chEditMsg = (id) => { const m = CH.msgs.find(x => x.id === id); if (!m) return; chCancelCtx(); CH.editing = id; chCtxBar('fa-pen', 'Edit message', m.body); const i = document.getElementById('chInp'); i.value = m.body; chGrow(i); };
+window.chCopyMsg = (id) => { const m = CH.msgs.find(x => x.id === id); if (!m) return; const t = chPlain(m.body); try { navigator.clipboard.writeText(t); chToast('Copied'); } catch (e) { chToast('Could not copy'); } };
+window.chDelMsg = async (id) => {
+    if (!confirm('Delete this message for everyone?')) return;
+    const m = CH.msgs.find(x => x.id === id); if (!m) return; m.body = ''; m.deleted = true; chDrawMsgs(false);
+    const j = await chApi('delete', { thread: CH.cur.id, id }); if (j.error) chToast(j.error);
+};
+window.chJump = (id) => { const e = document.querySelector(`#chMsgs .ch-b[data-id="${id}"]`); if (e) { e.scrollIntoView({ behavior: 'smooth', block: 'center' }); e.classList.add('flash'); setTimeout(() => e.classList.remove('flash'), 1200); } };
