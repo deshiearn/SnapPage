@@ -52,7 +52,7 @@ function renderProfile(p) {
             ${p.founder
                 ? `<div class="fd-avwrap"><div class="fd-nft" id="fdNft"></div><img class="fd-crown fd-emoji" src="/api/founderEmoji?v=1" alt="Founder"><div class="fd-ring"><img src="${p.photo}" class="pf-avatar" onerror="this.src='https://ui-avatars.com/api/?name=U'"></div></div>`
                 : `<img src="${p.photo}" class="pf-avatar" onerror="this.src='https://ui-avatars.com/api/?name=U'">`}
-            <h2 class="pf-name">${star}${escapeHtml(p.name || 'User')}${verified}</h2>${vby}
+            <h2 class="pf-name">${star}${escapeHtml(p.name || 'User')}${verified}${p.founder ? ' ' + founderBadge() : ''}</h2>${vby}
             ${founder}
             <p class="pf-handle">${isChannel ? 'Channel' : ''}${handle ? ' · @' + escapeHtml(handle) : ''}</p>
         </div>
