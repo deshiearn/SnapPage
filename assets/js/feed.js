@@ -139,7 +139,7 @@ function buildPostCardHtml(post) {
     const btnHtml = Array.isArray(post.buttons) && post.buttons.length ? `<div class="pb-rows">${post.buttons.map(r => `<div class="pb-row">${r.map(b => `<a class="pb-btn" href="${escapeHtml(b.u)}" target="_blank" rel="noopener nofollow" onclick="return window.pgLink ? pgLink(this) : true">${escapeHtml(b.t)}</a>`).join('')}</div>`).join('')}</div>` : '';
     const hasLiked = post.likes_users && currentUser && post.likes_users.includes(currentUser.tg_id);
     const myReaction = currentUser && post.reactions ? (post.reactions[currentUser.tg_id] || '') : '';
-    const likeCount = (post.likes_count || 0) + Object.keys(post.reactions || {}).length;
+    const likeCount = (post.likes_count || 0) + Object.keys(post.reactions || {}).length + (post.tg_reacts || 0);
     const verifiedIcon = premBadge(post.author_verified) + (post.author_founder ? ' ' + founderBadge() : '');
     const pinnedBadge = post.is_pinned ? '<span class="text-[9px] px-2 py-0.5 rounded-full bg-yellow-100 text-yellow-800 font-bold ml-1"><i class="fas fa-thumbtack"></i> Pinned</span>' : '';
 

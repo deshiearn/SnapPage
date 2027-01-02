@@ -61,7 +61,7 @@ window.setShortsMode = (mode) => {
 
 function renderShortItem(v) {
     const myReaction = currentUser && v.reactions ? (v.reactions[currentUser.tg_id] || '') : '';
-    const shortLikeCount = (v.likes_count || 0) + Object.keys(v.reactions || {}).length;
+    const shortLikeCount = (v.likes_count || 0) + Object.keys(v.reactions || {}).length + (v.tg_reacts || 0);
     const hasLiked = v.likes_users && currentUser && v.likes_users.includes(currentUser.tg_id);
     const verifiedIcon = premBadge(v.author_verified);
     const captionHtml = animateEmojis(formatCaption(v.caption, v.type === 'channel' ? 3 : (v.author_level || 1), v.entities));
