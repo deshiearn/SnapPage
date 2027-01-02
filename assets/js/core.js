@@ -20,6 +20,8 @@ try { tg.expand(); } catch (e) {}
 try { if (tg.isVersionAtLeast && tg.isVersionAtLeast('8.0') && tg.requestFullscreen && !tg.isFullscreen) tg.requestFullscreen(); } catch (e) {}
 try { tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch (e) {}
 
+// slow network? tell the person we are still working instead of looking frozen
+setTimeout(() => { const h = document.getElementById('loadHint'); if (h) h.textContent = 'Still loading… the server is waking up'; }, 5000);
 // Failsafe: never leave the user on the loading screen forever
 setTimeout(() => { const l = document.getElementById('appLoadingScreen'); if (l) l.classList.add('hidden'); }, 10000);
 
