@@ -251,6 +251,7 @@
                         <img id="cmpAvatar" src="" alt="">
                         <div><b id="cmpName">You</b><small id="cmpMeta"><i class="fas fa-earth-americas"></i> Public</small></div>
                     </div>
+                    <button type="button" class="cmp-emb" onclick="openEmojiPicker('postText')" aria-label="Emoji">🙂</button>
                     <textarea id="postText" maxlength="1000" rows="4" class="cmp-text" data-i18n-ph="whats_on_mind" placeholder="What's on your mind?"></textarea>
                     <input type="file" id="imageUpload" accept="image/*" multiple class="hidden">
                     <div id="imgPreviewContainer" class="cmp-grid"></div>
@@ -337,7 +338,7 @@
 
                 <div id="vidAsBox" class="hidden"></div>
                 <p class="tgi-head">Caption</p>
-                <div class="tgi-card"><textarea id="videoCaptionText" maxlength="300" rows="3" class="cmp-text cmp-box" placeholder="Write a caption…"></textarea></div>
+                <div class="tgi-card"><button type="button" class="cmp-emb" onclick="openEmojiPicker('videoCaptionText')" aria-label="Emoji">🙂</button><textarea id="videoCaptionText" maxlength="300" rows="3" class="cmp-text cmp-box" placeholder="Write a caption…"></textarea></div>
                 <p class="tgi-foot"><span>Add #hashtags so people can find it.</span><span id="vuCount">0/300</span></p>
 
                 <div class="tgi-card">

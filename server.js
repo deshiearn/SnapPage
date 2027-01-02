@@ -1824,10 +1824,20 @@ async function resolvePostAs(tgUser, asChannel, userName) {
     if (!ch) return { error: "You don't own that channel." };
     return { id: String(ch.id), name: ch.name || ch.title || 'Channel', type: 'channel', channel: true };
 }
+// custom (Premium) emoji tokens survive only for Premium / Verified users
+async function stripCE(tgId, text) {
+    if (!text || !/\[\[ce:\d{5,30}\]\]/.test(text)) return text;
+    try {
+        const { data: u } = await supabase.from('users').select('is_verified,premium_until').eq('tg_id', String(tgId)).maybeSingle();
+        const ok = String(tgId) === FOUNDER_ID || (u && (u.is_verified || isPremiumActive(u.premium_until)));
+        let n = 0; return text.replace(/\[\[ce:\d{5,30}\]\]/g, m => (ok && ++n <= 12 ? m : ''));
+    } catch (e) { return text; }
+}
 app.post('/api/createPost', uploadGate, async (req, res) => {
-    const { initData, text, imagesBase64 } = req.body;
+    let { initData, text, imagesBase64 } = req.body;
     const tgUser = validateTGData(initData);
     if (!tgUser) return res.status(403).json({ error: "Unauthorized" });
+    text = await stripCE(tgUser.id, text);
 
     try {
         const user = await getOrCreateUser(tgUser);
@@ -2691,9 +2701,10 @@ app.get('/api/videoStream/:id', async (req, res) => {
 
 // Upload a new video (users only — channels are captured automatically via channel_post)
 app.post('/api/createVideo', uploadGate, async (req, res) => {
-    const { initData, caption, videoBase64 } = req.body;
+    let { initData, caption, videoBase64 } = req.body;
     const tgUser = validateTGData(initData);
     if (!tgUser) return res.status(403).json({ error: "Unauthorized" });
+    caption = await stripCE(tgUser.id, caption);
     if (!videoBase64) return res.status(400).json({ error: "No video provided" });
     const STORAGE_CHANNEL_ID = await getStorageChannel();
     if (!STORAGE_CHANNEL_ID) return res.status(500).json({ error: "Storage channel is not set. Admin: open Admin panel → Storage Channel." });

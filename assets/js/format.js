@@ -87,7 +87,8 @@ function linkifyHashtags(html) {
 }
 
 function formatCaption(text, level, entities) {
-    return linkifyHashtags(formatCaptionBase(text, level, entities));
+    const h = linkifyHashtags(formatCaptionBase(text, level, entities));
+    return window.ceHtml ? ceHtml(h) : h;
 }
 
 function formatCaptionBase(text, level, entities) {
