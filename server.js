@@ -1538,7 +1538,7 @@ async function resolveFollowee(targetId) {
         const row = (pr && pr[0]) || (vr && vr[0]);
         if (row) return { type: 'channel', owners: [], name: row.author_name || 'Channel', username: '', photo: `/api/channelPhoto/${targetId}?v=2`, verified: false, ownerVerified: false, ownerId: '' };
     }
-    if (hit) return { type: 'channel', owners: [String(hit.owner.tg_id)], name: hit.ch.title || hit.ch.name || 'Channel', username: hit.ch.username || '', photo: hit.ch.photo || '', verified: !!hit.ch.verified || hit.owner.is_verified, ownerVerified: hit.owner.is_verified, ownerId: String(hit.owner.tg_id) };
+    if (hit) return { type: 'channel', owners: [String(hit.owner.tg_id)], name: hit.ch.title || hit.ch.name || 'Channel', username: hit.ch.username || '', photo: hit.ch.photo || '', verified: (hit.ch.verified || hit.owner.is_verified) ? true : (hit.owner.snap_premium ? 2 : false), ownerVerified: !!(hit.owner.is_verified || hit.owner.snap_premium), ownerId: String(hit.owner.tg_id) };
     return null;
 }
 
@@ -1653,7 +1653,7 @@ async function getChannelMap() {
     }
     const map = new Map();
     (data || []).forEach(owner => {
-        (owner.channels || []).forEach(ch => { ch = { ...ch, photo: `/api/channelPhoto/${ch.id}?v=2` }; map.set(String(ch.id), { ch, owner: { tg_id: owner.tg_id, is_verified: !!owner.is_verified || isPremiumActive(owner.premium_until) } }); });
+        (owner.channels || []).forEach(ch => { ch = { ...ch, photo: `/api/channelPhoto/${ch.id}?v=2` }; map.set(String(ch.id), { ch, owner: { tg_id: owner.tg_id, is_verified: !!owner.is_verified, snap_premium: isPremiumActive(owner.premium_until) } }); });
     });
     channelMapCache = { exp: Date.now() + TTL.channels, map };
     return map;
@@ -1708,9 +1708,9 @@ async function enrichAuthors(items) {
                 if (hit.ch.name) liveName = hit.ch.name;
                 if (hit.ch.username) username = hit.ch.username;
                 // A channel inherits its owner's badge AND referral level
-                verified = !!hit.ch.verified || hit.owner.is_verified;
+                verified = (hit.ch.verified || hit.owner.is_verified) ? true : (hit.owner.snap_premium ? 2 : false);
                 const oid = String(hit.owner.tg_id);
-                if (ownerLevels[oid] === undefined) ownerLevels[oid] = await getUserLevelCached(oid, hit.owner.is_verified);
+                if (ownerLevels[oid] === undefined) ownerLevels[oid] = await getUserLevelCached(oid, hit.owner.is_verified || hit.owner.snap_premium);
                 level = ownerLevels[oid];
             }
         }
@@ -2033,7 +2033,7 @@ let premiumPackCache = { exp: 0, list: [] };
 // Badges: one emoji from a pack each, resolved once and streamed (verified/"premium" badge, founder mark)
 const BADGES = {
     badgeEmoji: { pack: process.env.BADGE_EMOJI_PACK || 'CenterOfPacks66572647', index: parseInt(process.env.BADGE_EMOJI_INDEX || '12'), fid: null, exp: 0 },
-    premiumEmoji: { pack: 'Statusvideobytaraxd', index: 3, fid: null, exp: 0 },   // 4th emoji: shown before a SnapPages Premium member's name
+    premBadgeEmoji: { pack: 'Statusvideobytaraxd', index: 3, fid: null, exp: 0 },   // 4th emoji: shown before a SnapPages Premium member's name
     starEmoji: { pack: 'Statusvideobytaraxd', index: 4, fid: null, exp: 0 },      // 5th emoji: the app's Star icon
     founderEmoji: { pack: process.env.FOUNDER_EMOJI_PACK || 'Taj_Mehyar', index: parseInt(process.env.FOUNDER_EMOJI_INDEX || '0'), fid: null, exp: 0 }
 };
@@ -2295,14 +2295,14 @@ app.post('/api/searchAll', async (req, res) => {
         const handle = query.replace(/^@/, '');
         const peoplePromise = isTag ? Promise.resolve([]) : (async () => {
             const out = [];
-            let { data: us, error } = await supabase.from('users').select('tg_id, name, username, app_username, photo_url, is_verified').or(`name.ilike.%${handle}%,username.ilike.%${handle}%,app_username.ilike.%${handle}%`).not('tg_id', 'like', 'g%').limit(8);
+            let { data: us, error } = await supabase.from('users').select('tg_id, name, username, app_username, photo_url, is_verified, premium_until').or(`name.ilike.%${handle}%,username.ilike.%${handle}%,app_username.ilike.%${handle}%`).not('tg_id', 'like', 'g%').limit(8);
             if (error) ({ data: us } = await supabase.from('users').select('tg_id, name, username, photo_url, is_verified').or(`name.ilike.%${handle}%,username.ilike.%${handle}%`).not('tg_id', 'like', 'g%').limit(8));
-            (us || []).forEach(u => out.push({ id: String(u.tg_id), type: 'user', name: u.name, username: u.app_username || u.username || '', photo: u.photo_url || '', verified: !!u.is_verified || String(u.tg_id) === FOUNDER_ID, founder: String(u.tg_id) === FOUNDER_ID }));
+            (us || []).forEach(u => out.push({ id: String(u.tg_id), type: 'user', name: u.name, username: u.app_username || u.username || '', photo: u.photo_url || '', verified: (u.is_verified || String(u.tg_id) === FOUNDER_ID) ? true : (isPremiumActive(u.premium_until) ? 2 : false), founder: String(u.tg_id) === FOUNDER_ID }));
             const lc = handle.toLowerCase();
             (await getChannelMap()).forEach((v, id) => {
                 if (out.length >= 12) return;
                 const nm = String(v.ch.name || v.ch.title || ''), un = String(v.ch.username || '');
-                if (nm.toLowerCase().includes(lc) || (un !== 'private' && un.toLowerCase().includes(lc))) out.push({ id, type: 'channel', name: nm, username: un === 'private' ? '' : un, photo: v.ch.photo || '', verified: !!v.ch.verified || v.owner.is_verified });
+                if (nm.toLowerCase().includes(lc) || (un !== 'private' && un.toLowerCase().includes(lc))) out.push({ id, type: 'channel', name: nm, username: un === 'private' ? '' : un, photo: v.ch.photo || '', verified: (v.ch.verified || v.owner.is_verified) ? true : (v.owner.snap_premium ? 2 : false) });
             });
             return out;
         })();

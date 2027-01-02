@@ -13,7 +13,7 @@ fs.mkdirSync(out, { recursive: true });
 
 // every absolute "/api/..." and "/admin" URL must point at the backend, relative asset URLs stay on Pages
 const fix = (s) => s
-    .replace(/(["'`(])\/api\/(?!(?:videoStream|tgImage|tgVideo|customEmoji|channelPhoto|badgeEmoji|founderEmoji|premiumEmoji|starEmoji)\b)/g, `$1${API}/api/`)   // media stays same-origin: the edge worker caches it
+    .replace(/(["'`(])\/api\/(?!(?:videoStream|tgImage|tgVideo|customEmoji|channelPhoto|badgeEmoji|founderEmoji|premBadgeEmoji|starEmoji)\b)/g, `$1${API}/api/`)   // media stays same-origin: the edge worker caches it
     .replace(/(["'`])\/admin\?/g, `$1${API}/admin?`)
     .replace(/__V__/g, ver).replace(/__VER__/g, ver).replace(/__BOT_ID__/g, '');
 
@@ -45,5 +45,5 @@ fs.writeFileSync(path.join(out, '_routes.json'), JSON.stringify({ version: 1, in
 // /admin lives on the backend (needs the Render server + Telegram data) -> redirect, query string is kept
 fs.writeFileSync(path.join(out, '_redirects'), `/admin ${API}/admin 302\n/admin/ ${API}/admin 302\n`);
 const left = [];
-(function scan(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) scan(p); else if (/\.(js|html)$/.test(e.name)) { const t = fs.readFileSync(p, 'utf8'); (t.match(/(["'`(])\/api\/(?!(?:videoStream|tgImage|tgVideo|customEmoji|channelPhoto|badgeEmoji|founderEmoji|premiumEmoji|starEmoji)\b)/g) || []).length && left.push(p); } } })(out);
+(function scan(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) scan(p); else if (/\.(js|html)$/.test(e.name)) { const t = fs.readFileSync(p, 'utf8'); (t.match(/(["'`(])\/api\/(?!(?:videoStream|tgImage|tgVideo|customEmoji|channelPhoto|badgeEmoji|founderEmoji|premBadgeEmoji|starEmoji)\b)/g) || []).length && left.push(p); } } })(out);
 console.log(`Pages build ok -> dist (API: ${API}, version ${ver})` + (left.length ? `\nWARNING relative /api left in: ${left.join(', ')}` : ''));
