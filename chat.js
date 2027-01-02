@@ -110,9 +110,12 @@ function register({ app, supabase, validateTGData, isRealTgId, bot, requireAdmin
         return t;
     }
     const peerOf = (t, me) => (t.user_a === me ? t.user_b : t.user_a);
+    // reactions stored as { userId: emoji } -> { mine, theirs }
+    const REACTS = ['\u2764\uFE0F', '\uD83D\uDC4D', '\uD83D\uDE02', '\uD83D\uDE2E', '\uD83D\uDE22', '\uD83D\uDD25'];
+    const reactsFor = (r, me) => { const o = {}; Object.keys(r || {}).forEach(u => { o[u === me ? 'mine' : 'theirs'] = r[u]; }); return o; };
     const shape = (t, me, pm) => {
         const p = peerOf(t, me);
-        return { id: t.id, peer: pm[p] || { id: p, name: 'User', photo: '' }, last: t.last_message || '', mine: t.last_sender === me, at: t.last_at, unread: t.user_a === me ? t.unread_a : t.unread_b };
+        return { id: t.id, peer: pm[p] || { id: p, name: 'User', photo: '' }, last: t.last_message || '', mine: t.last_sender === me, at: t.last_at, unread: t.user_a === me ? t.unread_a : t.unread_b, pinned: !!(t.user_a === me ? t.pin_a : t.pin_b), muted: !!(t.user_a === me ? t.mute_a : t.mute_b) };
     };
     async function getOrCreateThread(a, b) {
         const [x, y] = pair(a, b);
@@ -203,13 +206,13 @@ function register({ app, supabase, validateTGData, isRealTgId, bot, requireAdmin
         const id = await auth(req, res); if (!id) return;
         try {
             const t = await myThread(id, req.body.thread); if (!t) return res.status(404).json({ error: 'Chat not found' });
-            let q = supabase.from('chat_messages').select('id,sender_id,body,created_at,reply_to,edited,deleted').eq('thread_id', t.id).order('id', { ascending: false }).limit(40);
+            let q = supabase.from('chat_messages').select('id,sender_id,body,created_at,reply_to,edited,deleted,reacts').eq('thread_id', t.id).order('id', { ascending: false }).limit(40);
             const before = parseInt(req.body.before); if (before > 0) q = q.lt('id', before);
             const { data } = await q;
             const rids = [...new Set((data || []).map(m => m.reply_to).filter(Boolean))];
             const rmap = {};
             if (rids.length) { const { data: rr } = await supabase.from('chat_messages').select('id,sender_id,body,deleted').eq('thread_id', t.id).in('id', rids); (rr || []).forEach(r => { rmap[r.id] = { id: r.id, mine: r.sender_id === id, body: r.deleted ? '' : String(r.body || '').slice(0, 120) }; }); }
-            const msgs = (data || []).reverse().map(m => ({ id: m.id, mine: m.sender_id === id, body: m.deleted ? '' : m.body, at: m.created_at, edited: !!m.edited, deleted: !!m.deleted, reply: m.reply_to ? (rmap[m.reply_to] || null) : null }));
+            const msgs = (data || []).reverse().map(m => ({ id: m.id, mine: m.sender_id === id, body: m.deleted ? '' : m.body, at: m.created_at, edited: !!m.edited, deleted: !!m.deleted, reacts: reactsFor(m.reacts, id), reply: m.reply_to ? (rmap[m.reply_to] || null) : null }));
             // opening the latest page = read
             if (!(before > 0)) {
                 const mineCol = t.user_a === id ? 'unread_a' : 'unread_b';
@@ -258,6 +261,7 @@ function register({ app, supabase, validateTGData, isRealTgId, bot, requireAdmin
     async function notifyOffline(from, to, tid, body) {
         try {
             if (!isRealTgId(to) || onlineRecently(to, 90000)) return;
+            try { const { data: tt } = await supabase.from('chat_threads').select('user_a,mute_a,mute_b').eq('id', tid).maybeSingle(); if (tt && (tt.user_a === to ? tt.mute_a : tt.mute_b)) return; } catch (e) {}
             const k = to + ':' + tid, last = pinged.get(k) || 0;
             if (Date.now() - last < 2 * 60000) return;      // at most one ping per chat every 2 minutes
             pinged.set(k, Date.now()); if (pinged.size > 5000) pinged.delete(pinged.keys().next().value);
@@ -302,6 +306,38 @@ function register({ app, supabase, validateTGData, isRealTgId, bot, requireAdmin
             emit(peerOf(t, id), ev); emit(id, ev);
             res.json({ ok: true });
         } catch (e) { res.status(500).json({ error: 'Could not delete' }); }
+    });
+    app.post('/api/chat/pref', async (req, res) => {
+        const id = await auth(req, res); if (!id) return;
+        try {
+            const t = await myThread(id, req.body.thread); if (!t) return res.status(404).json({ error: 'Chat not found' });
+            const a = t.user_a === id, upd = {};
+            if (typeof req.body.pin === 'boolean') upd[a ? 'pin_a' : 'pin_b'] = req.body.pin;
+            if (typeof req.body.mute === 'boolean') upd[a ? 'mute_a' : 'mute_b'] = req.body.mute;
+            if (Object.keys(upd).length) await supabase.from('chat_threads').update(upd).eq('id', t.id);
+            res.json({ ok: true });
+        } catch (e) { res.status(500).json({ error: 'Could not save' }); }
+    });
+    app.post('/api/chat/react', async (req, res) => {
+        const id = await auth(req, res); if (!id) return;
+        try {
+            if (limited(id, 40, 60000)) return res.status(429).json({ error: 'Slow down a little.' });
+            const em = String(req.body.emoji || ''); if (!REACTS.includes(em)) return res.status(400).json({ error: 'Invalid reaction' });
+            const t = await myThread(id, req.body.thread); if (!t) return res.status(404).json({ error: 'Chat not found' });
+            const mid = parseInt(req.body.id) || 0;
+            const { data: m } = await supabase.from('chat_messages').select('id,reacts,deleted').eq('id', mid).eq('thread_id', t.id).maybeSingle();
+            if (!m || m.deleted) return res.status(404).json({ error: 'Message not found' });
+            const r = { ...(m.reacts || {}) }; if (r[id] === em) delete r[id]; else r[id] = em;
+            await supabase.from('chat_messages').update({ reacts: r }).eq('id', mid);
+            const peer = peerOf(t, id);
+            emit(peer, { t: 'react', thread: t.id, id: mid, reacts: reactsFor(r, peer) }); emit(id, { t: 'react', thread: t.id, id: mid, reacts: reactsFor(r, id) });
+            res.json({ ok: true });
+        } catch (e) { res.status(500).json({ error: 'Could not react' }); }
+    });
+    app.post('/api/chat/typing', async (req, res) => {
+        const id = await auth(req, res); if (!id) return;
+        try { if (limited(id, 30, 60000)) return res.json({ ok: true }); const t = await myThread(id, req.body.thread); if (t) emit(peerOf(t, id), { t: 'typing', thread: t.id }); } catch (e) {}
+        res.json({ ok: true });
     });
     app.post('/api/chat/block', async (req, res) => {
         const id = await auth(req, res); if (!id) return;

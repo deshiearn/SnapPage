@@ -53,7 +53,7 @@ function chBuild() {
         <div class="ch-filter"><button id="chF-all" class="on" onclick="chFilter('all')">All</button><button id="chF-unread" onclick="chFilter('unread')">Unread</button><button onclick="chOpenRandom()">Stranger</button></div>
         <div id="chListBody"></div></div></section>
       <section id="chConv" class="ch-page ch-right"><header class="ch-bar ch-bar-c"><button class="ch-ib" onclick="chBack()" aria-label="Back"><i class="fas fa-chevron-left"></i></button>
-          <button class="ch-peer" onclick="chPeerProfile()"><img id="chcAva" class="ch-ava-s" alt=""><span id="chcName"></span></button>
+          <button class="ch-peer" onclick="chPeerProfile()"><img id="chcAva" class="ch-ava-s" alt=""><span class="ch-nm"><span id="chcName"></span><small id="chTyping"></small></span></button>
           <button class="ch-ib" onclick="chConvMenu()" aria-label="More"><i class="fas fa-ellipsis"></i></button></header>
         <div id="chMsgs" class="ch-scroll ch-msgs" onscroll="chMsgScroll(this)"></div>
         <div id="chBlockedBar" class="ch-blocked hidden">You blocked this user. <button onclick="chToggleBlock()">Unblock</button></div>
@@ -128,10 +128,11 @@ window.chFilter = (f) => { CH.filter = f; ['all', 'unread'].forEach(k => documen
 function chDrawThreads() {
     const body = document.getElementById('chListBody');
     const head = '';
-    const list = CH.filter === 'unread' ? CH.threads.filter(t => t.unread > 0) : CH.threads;
+    let list = CH.filter === 'unread' ? CH.threads.filter(t => t.unread > 0) : CH.threads;
+    list = [...list.filter(t => t.pinned), ...list.filter(t => !t.pinned)];
     body.innerHTML = head + (list.length ? `<div class="ch-group">${list.map((t, i) => `
-      <button class="ch-row" style="animation-delay:${Math.min(i, 10) * 25}ms" onclick="chOpenThread(${t.id})"><img class="ch-ava" loading="lazy" src="${chEsc(chAva(t.peer))}" onerror="this.src='https://ui-avatars.com/api/?name=U'" alt="">
-        <span class="ch-rt"><span class="ch-r1"><b>${chName(t.peer)}</b><em>${chTime(t.at)}</em></span><span class="ch-r2"><span class="${t.unread ? 'ch-prev u' : 'ch-prev'}">${t.mine ? 'You: ' : ''}${chEsc(chPlain(t.last))}</span>${t.unread ? `<i class="ch-badge">${typeof t.unread === 'number' ? (t.unread > 99 ? '99+' : t.unread) : ''}</i>` : ''}</span></span></button>`).join('')}</div>`
+      <button class="ch-row" style="animation-delay:${Math.min(i, 10) * 25}ms" onclick="chOpenThread(${t.id})" data-tid="${t.id}"><img class="ch-ava" loading="lazy" src="${chEsc(chAva(t.peer))}" onerror="this.src='https://ui-avatars.com/api/?name=U'" alt="">
+        <span class="ch-rt"><span class="ch-r1"><b>${chName(t.peer)}</b><em>${t.muted ? '<i class="fas fa-bell-slash"></i> ' : ''}${t.pinned ? '<i class="fas fa-thumbtack"></i> ' : ''}${chTime(t.at)}</em></span><span class="ch-r2"><span class="${t.unread ? 'ch-prev u' : 'ch-prev'}">${t.mine ? 'You: ' : ''}${chEsc(chPlain(t.last))}</span>${t.unread ? `<i class="ch-badge">${typeof t.unread === 'number' ? (t.unread > 99 ? '99+' : t.unread) : ''}</i>` : ''}</span></span></button>`).join('')}</div>`
       : `<div class="ch-empty"><i class="fas fa-comment-dots"></i><p>${CH.filter === 'unread' ? 'No unread chats' : 'No chats yet'}</p><small>Start a conversation with someone new</small><button class="ch-find" onclick="chFindFriend()"><i class="fas fa-user-plus"></i> Find Friend</button></div>`);
 }
 
@@ -160,7 +161,7 @@ function chMsgHtml(m, i, arr, readIdx) {
     const prev = arr[i - 1], next = arr[i + 1];
     const gap = !prev || new Date(m.at) - new Date(prev.at) > 15 * 60000;
     const first = gap || prev.mine !== m.mine, last = !next || next.mine !== m.mine || new Date(next.at) - new Date(m.at) > 15 * 60000;
-    return (gap ? `<div class="ch-time">${chTime(m.at)}</div>` : '') + `<div class="ch-b ${m.mine ? 'me' : 'th'} ${first ? 'f' : ''} ${last ? 'l' : ''} ${m.pending ? 'pend' : ''} ${chIsJumbo(m.body) ? 'jumbo' : ''}" data-id="${m.id || ''}">${m.reply ? `<div class="ch-rp" onclick="chJump(${m.reply.id})"><b>${m.reply.mine ? 'You' : chEsc((CH.cur && CH.cur.peer.name) || '')}</b><span>${m.reply.body ? chEsc(chPlain(m.reply.body)) : '<i>Deleted message</i>'}</span></div>` : ''}${m.deleted ? '<i class="ch-del">Message deleted</i>' : chRich(m.body)}${m.edited && !m.deleted ? '<span class="ch-ed">edited</span>' : ''}${m.mine ? (m.pending ? '<i class="ch-tk pend fas fa-clock"></i>' : (m._seen ? '<span class="ch-tk seen">✓✓</span>' : '<span class="ch-tk">✓</span>')) : ''}</div>` + (m.mine && i === readIdx ? '<div class="ch-read">Read</div>' : '');
+    return (gap ? `<div class="ch-time">${chTime(m.at)}</div>` : '') + `<div class="ch-b ${m.mine ? 'me' : 'th'} ${first ? 'f' : ''} ${last ? 'l' : ''} ${m.pending ? 'pend' : ''} ${chIsJumbo(m.body) ? 'jumbo' : ''}" data-id="${m.id || ''}">${m.reply ? `<div class="ch-rp" onclick="chJump(${m.reply.id})"><b>${m.reply.mine ? 'You' : chEsc((CH.cur && CH.cur.peer.name) || '')}</b><span>${m.reply.body ? chEsc(chPlain(m.reply.body)) : '<i>Deleted message</i>'}</span></div>` : ''}${m.deleted ? '<i class="ch-del">Message deleted</i>' : chRich(m.body)}${m.edited && !m.deleted ? '<span class="ch-ed">edited</span>' : ''}${m.reacts && (m.reacts.mine || m.reacts.theirs) ? `<span class="ch-re">${m.reacts.theirs || ''}${m.reacts.mine || ''}</span>` : ''}${m.mine ? (m.pending ? '<i class="ch-tk pend fas fa-clock"></i>' : (m._seen ? '<span class="ch-tk seen">✓✓</span>' : '<span class="ch-tk">✓</span>')) : ''}</div>` + (m.mine && i === readIdx ? '<div class="ch-read">Read</div>' : '');
 }
 function chDrawMsgs(bottom) {
     const clr = CH.cur ? parseInt(localStorage.getItem('chClr_' + CH.cur.id) || '0') : 0;
@@ -257,6 +258,10 @@ function chEvent(ev) {
         if (th) { th.last = ev.msg.body; th.mine = false; th.at = ev.msg.at; if (!(CH.view === 'conv' && CH.cur && CH.cur.id === ev.thread)) th.unread = (th.unread || 0) + 1; CH.threads.sort((a, b) => new Date(b.at) - new Date(a.at)); if (CH.view === 'list') chDrawThreads(); }
         else chLoadThreads();
         CH.unread = CH.threads.filter(x => x.unread > 0).length; chBadge();
+    } else if (ev.t === 'react') {
+        const m = CH.msgs.find(x => x.id === ev.id); if (m && CH.cur && CH.cur.id === ev.thread) { m.reacts = ev.reacts; chDrawMsgs(false); }
+    } else if (ev.t === 'typing') {
+        if (CH.view === 'conv' && CH.cur && CH.cur.id === ev.thread) { const e = document.getElementById('chTyping'); if (e) { e.textContent = 'typing…'; clearTimeout(window.__chTy); window.__chTy = setTimeout(() => { e.textContent = ''; }, 4000); } }
     } else if (ev.t === 'edit') {
         const m = CH.msgs.find(x => x.id === ev.id); if (m && CH.cur && CH.cur.id === ev.thread) { m.body = ev.body; m.edited = true; chDrawMsgs(false); }
     } else if (ev.t === 'del') {
@@ -425,6 +430,7 @@ window.chForwardSend = async (thread, k, id) => {
         if (m.mine && !/^\[\[fw:/.test(m.body)) items.push(['fa-pen', 'Edit', `chEditMsg(${m.id})`, '']);
         if (m.mine) items.push(['fa-trash-alt', 'Delete', `chDelMsg(${m.id})`, 'red']);
         chSheet('Message', items);
+        const tt = document.querySelector('#chAct .ch-act-t'); if (tt) tt.insertAdjacentHTML('afterend', `<div class="ch-rx">${['\u2764\uFE0F','\uD83D\uDC4D','\uD83D\uDE02','\uD83D\uDE2E','\uD83D\uDE22','\uD83D\uDD25'].map(e => `<button onclick="chSheetClose();chReact(${m.id},'${e}')">${e}</button>`).join('')}</div>`);
     };
     document.addEventListener('touchstart', (e) => { const b = find(e.target); if (!b) return; const p = e.touches[0]; sx = p.clientX; sy = p.clientY; clearTimeout(tm); tm = setTimeout(() => open(b), 450); }, { passive: true });
     document.addEventListener('touchmove', (e) => { const p = e.touches[0]; if (Math.abs(p.clientX - sx) > 8 || Math.abs(p.clientY - sy) > 8) clearTimeout(tm); }, { passive: true });
@@ -449,3 +455,33 @@ window.chDelMsg = async (id) => {
     const j = await chApi('delete', { thread: CH.cur.id, id }); if (j.error) chToast(j.error);
 };
 window.chJump = (id) => { const e = document.querySelector(`#chMsgs .ch-b[data-id="${id}"]`); if (e) { e.scrollIntoView({ behavior: 'smooth', block: 'center' }); e.classList.add('flash'); setTimeout(() => e.classList.remove('flash'), 1200); } };
+
+window.chReact = async (id, emoji) => {
+    const m = CH.msgs.find(x => x.id === id); if (!m) return;
+    const r = { ...(m.reacts || {}) }; if (r.mine === emoji) delete r.mine; else r.mine = emoji; m.reacts = r; chDrawMsgs(false); chHaptic('light');
+    const j = await chApi('react', { thread: CH.cur.id, id, emoji }); if (j.error) chToast(j.error);
+};
+// typing indicator (throttled)
+document.addEventListener('input', (e) => {
+    if (!e.target || e.target.id !== 'chInp' || !CH.cur) return;
+    const n = Date.now(); if (n - (window.__chTyAt || 0) < 3000) return; window.__chTyAt = n; chApi('typing', { thread: CH.cur.id });
+});
+// long-press a chat in the list: Pin / Mute
+(function () {
+    let tm = null, sx = 0, sy = 0, fired = false;
+    const row = (t) => t.closest && t.closest('#chListBody .ch-row[data-tid]');
+    const openMenu = (r) => {
+        const th = CH.threads.find(x => String(x.id) === r.dataset.tid); if (!th) return; fired = true; chHaptic('medium');
+        chSheet(th.peer.name, [[th.pinned ? 'fa-thumbtack' : 'fa-thumbtack', th.pinned ? 'Unpin chat' : 'Pin chat', `chTogglePref(${th.id},'pin')`, ''], [th.muted ? 'fa-bell' : 'fa-bell-slash', th.muted ? 'Unmute' : 'Mute notifications', `chTogglePref(${th.id},'mute')`, '']]);
+    };
+    document.addEventListener('touchstart', (e) => { const r = row(e.target); if (!r) return; fired = false; const p = e.touches[0]; sx = p.clientX; sy = p.clientY; clearTimeout(tm); tm = setTimeout(() => openMenu(r), 500); }, { passive: true });
+    document.addEventListener('touchmove', (e) => { const p = e.touches[0]; if (Math.abs(p.clientX - sx) > 8 || Math.abs(p.clientY - sy) > 8) clearTimeout(tm); }, { passive: true });
+    ['touchend', 'touchcancel'].forEach(n => document.addEventListener(n, () => clearTimeout(tm), { passive: true }));
+    document.addEventListener('click', (e) => { if (fired && row(e.target)) { e.stopPropagation(); e.preventDefault(); fired = false; } }, true);
+    document.addEventListener('contextmenu', (e) => { const r = row(e.target); if (r) { e.preventDefault(); openMenu(r); } });
+})();
+window.chTogglePref = async (id, k) => {
+    const th = CH.threads.find(x => x.id === id); if (!th) return;
+    if (k === 'pin') th.pinned = !th.pinned; else th.muted = !th.muted; chDrawThreads();
+    const j = await chApi('pref', k === 'pin' ? { thread: id, pin: th.pinned } : { thread: id, mute: th.muted }); if (j.error) chToast(j.error);
+};
