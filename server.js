@@ -977,7 +977,7 @@ bot.on('channel_post', async (ctx) => {
     if (isServiceUpdate) return;
 
     // Only these content types are synced — no documents, polls, stickers, voice notes, etc.
-    const hasSupportedContent = (msg.text && !msg.photo && !msg.video) || msg.photo || msg.video || msg.rich_message || msg.paid_media;
+    const hasSupportedContent = (msg.text && !msg.photo && !msg.video) || msg.photo || msg.video || msg.rich_message || msg.paid_media || msg.poll;
     if (!hasSupportedContent) return;
 
     // Skip banned channels entirely
@@ -1080,6 +1080,12 @@ bot.on('channel_post', async (ctx) => {
                 imageUrls.push(tgImageUrl(msg.photo[msg.photo.length - 1].file_id));
             }
 
+            // inline URL buttons and polls of the channel post are kept too
+            const btnRows = ((msg.reply_markup && msg.reply_markup.inline_keyboard) || []).slice(0, 4)
+                .map(r => r.filter(b => b && b.url && /^https?:\/\//i.test(b.url)).slice(0, 3).map(b => ({ t: String(b.text || '').slice(0, 40), u: String(b.url).slice(0, 400) })))
+                .filter(r => r.length);
+            const pollObj = msg.poll ? { q: String(msg.poll.question || '').slice(0, 300), o: (msg.poll.options || []).slice(0, 10).map(o => String(o.text || '').slice(0, 100)), quiz: msg.poll.type === 'quiz' } : null;
+            if (pollObj) textContent = textContent || pollObj.q;
             const insP = await insertTolerant('posts', {
                 author_id: channelId,
                 author_name: msg.chat.title || 'Channel Post',
@@ -1093,8 +1099,10 @@ bot.on('channel_post', async (ctx) => {
                 likes_users: [],
                 is_pinned: false,
                 ...(paidStars ? { price: paidStars } : {}),
+                ...(btnRows.length ? { buttons: btnRows } : {}),
+                ...(pollObj ? { poll: pollObj } : {}),
                 created_at: new Date().toISOString()
-            }, ['rich', 'src_msg_id', 'price']);
+            }, ['rich', 'src_msg_id', 'price', 'buttons', 'poll']);
 
             await enforcePostCap();
             if (insP) notifyAdminsChannelContent('post', insP.id, msg.chat.title, textContent);
@@ -1981,6 +1989,30 @@ app.post('/api/deletePost', async (req, res) => {
 });
 
 // Like/Unlike dynamic handler with bot notifications (Forwarding to Channel Owners if liked)
+// ---- polls (mirrored from channel posts): results + voting inside the app ----
+async function pollTally(ids, me) {
+    const out = {};
+    ids.forEach(i => { out[i] = { c: [], mine: -1 }; });
+    const { data } = await supabase.from('post_votes').select('post_id,user_id,opt').in('post_id', ids).limit(20000);
+    (data || []).forEach(r => { const o = out[r.post_id]; if (!o) return; o.c[r.opt] = (o.c[r.opt] || 0) + 1; if (String(r.user_id) === String(me)) o.mine = r.opt; });
+    return out;
+}
+app.post('/api/pollResults', async (req, res) => {
+    const u = validateTGData(req.body && req.body.initData); if (!u) return res.status(403).json({ error: 'Unauthorized' });
+    const ids = (Array.isArray(req.body.ids) ? req.body.ids : []).map(x => parseInt(x)).filter(x => x > 0).slice(0, 30);
+    if (!ids.length) return res.json({});
+    try { res.json(await pollTally(ids, u.id)); } catch (e) { res.status(500).json({ error: 'Could not load poll' }); }
+});
+app.post('/api/pollVote', async (req, res) => {
+    const u = validateTGData(req.body && req.body.initData); if (!u) return res.status(403).json({ error: 'Unauthorized' });
+    try {
+        const id = parseInt(req.body.postId), opt = parseInt(req.body.opt);
+        const { data: p } = await supabase.from('posts').select('id,poll').eq('id', id).maybeSingle();
+        if (!p || !p.poll || !(opt >= 0 && opt < (p.poll.o || []).length)) return res.status(400).json({ error: 'Invalid vote' });
+        await supabase.from('post_votes').upsert({ post_id: id, user_id: String(u.id), opt }, { onConflict: 'post_id,user_id' });
+        res.json((await pollTally([id], u.id))[id]);
+    } catch (e) { res.status(500).json({ error: 'Could not vote' }); }
+});
 app.post('/api/likePost', async (req, res) => {
     const { initData, postId } = req.body;
     const tgUser = validateTGData(initData);
