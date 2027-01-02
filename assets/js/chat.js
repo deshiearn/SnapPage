@@ -10,9 +10,11 @@ const chApi = async (path, body) => {
     return j;
 };
 const CE_RE = /\[\[ce:(\d{5,30})\]\]/g;
-const chRich = (t) => chEsc(t).replace(CE_RE, (m, id) => `<img class="ce ch-ce" src="/api/customEmoji/${id}" alt="⭐" loading="lazy" decoding="async">`);
+const FW_RE = /^\[\[fw:(post|video):(\d{1,12})\]\]$/;
+const chRich = (t) => { const f = FW_RE.exec(String(t || '')); return f ? `<span class="ch-fw" onclick="chFwOpen('${f[1]}','${f[2]}')"><i class="fas ${f[1] === 'video' ? 'fa-play-circle' : 'fa-newspaper'}"></i><span><b>${f[1] === 'video' ? 'Short' : 'Post'}</b><small>Tap to open</small></span></span>` : chRich0(t); };
+const chRich0 = (t) => chEsc(t).replace(CE_RE, (m, id) => `<img class="ce ch-ce" src="/api/customEmoji/${id}" alt="⭐" loading="lazy" decoding="async">`);
 const chName = (p) => premStar(p.verified) + chEsc(p.name) + premBadge(p.verified);
-const chPlain = (t) => String(t || '').replace(CE_RE, '⭐');
+const chPlain = (t) => FW_RE.test(String(t || '')) ? '\u21AA Forwarded content' : String(t || '').replace(CE_RE, '⭐');
 const chIsJumbo = (t) => /^(?:\s*(?:\[\[ce:\d{5,30}\]\]|\p{Extended_Pictographic}\uFE0F?)\s*){1,3}$/u.test(t);
 const chAva = (p) => (p && p.photo) || `https://ui-avatars.com/api/?name=${encodeURIComponent((p && p.name) || 'U')}&background=random&color=fff`;
 const chHaptic = (k) => { try { tg.HapticFeedback.impactOccurred(k || 'light'); } catch (e) {} };
@@ -379,3 +381,25 @@ function chEmoDraw() {
 window.chEmoTabSet = (t) => { chEmoTab = t; chEmoDraw(); chHaptic('light'); };
 window.chEmoAdd = (e) => { const i = document.getElementById('chInp'); const a = i.selectionStart || i.value.length; i.value = i.value.slice(0, a) + e + i.value.slice(i.selectionEnd || a); i.selectionStart = i.selectionEnd = a + e.length; chGrow(i); };
 window.chSendCE = (id) => { const i = document.getElementById('chInp'), keep = i.value; i.value = `[[ce:${id}]]`; chSend({ preventDefault() {} }); i.value = keep; chGrow(i); };
+
+// ---- Forward a post / short into a chat ----
+window.chFwOpen = async (k, id) => {
+    closeChat();
+    if (k === 'video') return openShortById(id);
+    try { if (window.switchTab) switchTab('home'); const post = await (await fetch('/api/getPostById', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ postId: id }) })).json();
+        if (post && post.id) { const feed = document.getElementById('feed'); if (!feed.querySelector(`[data-shared-post="${post.id}"]`)) feed.insertAdjacentHTML('afterbegin', renderSharedPostWrapper(post)); feed.firstElementChild.scrollIntoView({ behavior: 'smooth' }); } } catch (e) {}
+};
+window.chForwardPick = async (k, id) => {
+    try { closeSheet('legalModalBg', 'legalSheet'); } catch (e) {}
+    const j = await chApi('threads', {});
+    const list = (j.threads || []);
+    let o = document.getElementById('fwPick');
+    if (!o) { o = document.createElement('div'); o.id = 'fwPick'; o.className = 'fw-bg'; o.onclick = (e) => { if (e.target === o) o.classList.remove('on'); }; document.body.appendChild(o); }
+    o.innerHTML = `<div class="fw-box"><div class="fw-t">Send to</div>${list.length ? list.map(t => `<button class="fw-row" onclick="chForwardSend(${t.id},'${k}','${id}')"><img class="ch-ava" src="${chEsc(chAva(t.peer))}" alt=""><b>${chName(t.peer)}</b></button>`).join('') : '<p class="fw-e">No chats yet. Open Chats and message someone first.</p>'}</div>`;
+    requestAnimationFrame(() => o.classList.add('on'));
+};
+window.chForwardSend = async (thread, k, id) => {
+    const o = document.getElementById('fwPick'); if (o) o.classList.remove('on');
+    const r = await chApi('send', { thread, fw: { k, id } });
+    if (window.sxToast) sxToast(r && r.ok ? 'Sent to chat' : ((r && r.error) || 'Could not send'));
+};
