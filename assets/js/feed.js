@@ -2,7 +2,15 @@
 // Load Posts Feed with Pagination and Infinite Scroll (10 posts at a time)
 let feedLoaded = [], feedCursor = null;   // ranked-feed pagination state (see /api/getPosts)
 const FEED_ROUND = 25;
+// Ids the server must skip: what is already on screen + posts this user has already seen (they age out of the
+// 400-item memory on their own, so posts seen long ago can come back). window.__feedAllowSeen turns the seen-skip off.
+const feedExclude = () => {
+    const onScreen = feedLoaded.slice(-150);
+    if (window.__feedAllowSeen) return onScreen;
+    return [...new Set([...getSeenIds('p').slice(-250), ...onScreen])];
+};
 window.refreshFeedRound = () => {
+    window.__feedAllowSeen = false;
     const fe = document.getElementById('feedEnd'); if (fe) fe.remove();
     window.scrollTo({ top: 0, behavior: 'smooth' });
     setTimeout(() => loadPosts(1, true), 250);
@@ -30,9 +38,15 @@ async function loadPosts(page = 1, clearFeed = true) {
         const res = await fetch('/api/getPosts', {
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify(feedMode === 'premium' ? { initData: tgAuth(), page, limit: 10, premium: true } : { initData: tgAuth(), page, limit: 10, feed: feedMode, ranked: true, exclude: feedLoaded.slice(-300), cursor: feedCursor || undefined, seen: getSeenIds('p').slice(-300) })
+            body: JSON.stringify(feedMode === 'premium' ? { initData: tgAuth(), page, limit: 10, premium: true } : { initData: tgAuth(), page, limit: 10, feed: feedMode, ranked: true, exclude: feedExclude(), cursor: feedCursor || undefined, seen: getSeenIds('p').slice(-300) })
         });
-        const posts = await res.json();
+        let posts = await res.json();
+        // nothing unseen left (small community / everything already read): allow older-seen posts again
+        if (clearFeed && Array.isArray(posts) && posts.length === 0 && !window.__feedAllowSeen && feedMode !== 'premium') {
+            window.__feedAllowSeen = true;
+            const r2 = await fetch('/api/getPosts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: tgAuth(), page, limit: 10, feed: feedMode, ranked: true, exclude: feedExclude(), seen: getSeenIds('p').slice(-300) }) });
+            posts = await r2.json();
+        }
         if (Array.isArray(posts)) posts.forEach(p => { feedLoaded.push(String(p.id)); if (p._older) feedCursor = p.created_at; });
 
         const indicator = document.getElementById('feed-scroll-loading');
