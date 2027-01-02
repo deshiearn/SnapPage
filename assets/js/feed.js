@@ -121,6 +121,8 @@ function buildPostCardHtml(post) {
 
     const isRich = post.rich && post.rich.blocks && post.rich.blocks.length;
     const captionHtml = animateEmojis(formatCaption(post.text, post.type === 'channel' ? 3 : (post.author_level || 1), post.entities));
+    const pollHtml = post.poll && post.poll.o ? `<div class="pl-box" data-poll="${post.id}"><b class="pl-q">${escapeHtml(post.poll.q || '')}</b>${post.poll.o.map((o, i) => `<button class="pl-o" data-i="${i}" onclick="pollVote(${post.id},${i},this)"><i class="pl-bar"></i><span class="pl-t">${escapeHtml(o)}</span><span class="pl-p"></span></button>`).join('')}<small class="pl-n">Tap to vote</small></div>` : '';
+    const btnHtml = Array.isArray(post.buttons) && post.buttons.length ? `<div class="pb-rows">${post.buttons.map(r => `<div class="pb-row">${r.map(b => `<a class="pb-btn" href="${escapeHtml(b.u)}" target="_blank" rel="noopener nofollow" onclick="return window.pgLink ? pgLink(this) : true">${escapeHtml(b.t)}</a>`).join('')}</div>`).join('')}</div>` : '';
     const hasLiked = post.likes_users && currentUser && post.likes_users.includes(currentUser.tg_id);
     const myReaction = currentUser && post.reactions ? (post.reactions[currentUser.tg_id] || '') : '';
     const likeCount = (post.likes_count || 0) + Object.keys(post.reactions || {}).length;
@@ -147,7 +149,7 @@ function buildPostCardHtml(post) {
             ${isRich ? `<div class="mb-3">${renderRich(post.rich)}</div>` : `<p class="mb-1 text-sm whitespace-pre-wrap text-gray-800 caption-clamp">${captionHtml}</p>
             <button onclick="toggleCaption(this)" class="hidden see-more-btn text-xs font-bold text-blue-500 mb-3">${t('see_more')}</button>
             <div class="mb-3 see-more-spacer"></div>
-            ${imgHtml}`}
+            ${imgHtml}`}${pollHtml}${btnHtml}
             <div class="react-row flex flex-wrap gap-1.5 mb-2" data-react-row="post:${post.id}" data-tips="${post.tip_total || 0}">${buildReactionRowHtml('post', post.id, post.likes_count || 0, post.reactions || {}, hasLiked, post.tip_total)}</div>
             <div class="flex justify-between text-gray-500 text-sm pt-3 border-t">
                 <button onclick="likePost(this, '${post.id}')" data-react="post" data-id="${post.id}" class="react-btn ${hasLiked || myReaction ? 'text-red-500 font-bold' : ''} hover:text-red-500 flex items-center gap-1">
@@ -216,3 +218,28 @@ const adObserver = ('IntersectionObserver' in window) ? new IntersectionObserver
 }), { threshold: 0.6 }) : null;
 if (adObserver) new MutationObserver(() => document.querySelectorAll('.ad-card:not([data-obs])').forEach(el => { el.dataset.obs = 1; adObserver.observe(el); }))
     .observe(document.getElementById('feed'), { childList: true });
+
+// ---- polls: load results lazily for visible poll cards ----
+const pollDraw = (box, r) => {
+    const c = r.c || [], tot = c.reduce((a, b) => a + (b || 0), 0), voted = r.mine >= 0;
+    box.classList.toggle('voted', voted);
+    box.querySelectorAll('.pl-o').forEach(b => { const i = +b.dataset.i, n = c[i] || 0, pc = tot ? Math.round(n * 100 / tot) : 0;
+        b.classList.toggle('mine', r.mine === i); b.querySelector('.pl-bar').style.width = (voted ? pc : 0) + '%'; b.querySelector('.pl-p').textContent = voted ? pc + '%' : ''; });
+    box.querySelector('.pl-n').textContent = tot + (tot === 1 ? ' vote' : ' votes') + (voted ? '' : ' · tap to vote');
+};
+window.pollLoad = async () => {
+    const boxes = [...document.querySelectorAll('.pl-box:not([data-ld])')]; if (!boxes.length) return;
+    boxes.forEach(b => b.dataset.ld = 1);
+    try {
+        const r = await fetch('/api/pollResults', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: tgAuth(), ids: boxes.map(b => b.dataset.poll) }) });
+        const j = await r.json(); boxes.forEach(b => { if (j[b.dataset.poll]) pollDraw(b, j[b.dataset.poll]); });
+    } catch (e) { boxes.forEach(b => delete b.dataset.ld); }
+};
+window.pollVote = async (id, i, el) => {
+    const box = el.closest('.pl-box'); try { tg.HapticFeedback.impactOccurred('light'); } catch (e) {}
+    try {
+        const r = await fetch('/api/pollVote', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: tgAuth(), postId: id, opt: i }) });
+        const j = await r.json(); if (j.c) pollDraw(box, j);
+    } catch (e) {}
+};
+new MutationObserver(() => { clearTimeout(window.__plT); window.__plT = setTimeout(() => window.pollLoad && pollLoad(), 250); }).observe(document.getElementById('feed') || document.body, { childList: true, subtree: true });
