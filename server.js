@@ -3539,6 +3539,16 @@ app.post('/api/admin/sendWeeklyReports', requireAdminUser, requireAdminPassword,
 });
 
 // Lightweight health check (also what the self-ping below hits)
+// /health: tiny JSON status for uptime monitors and the app (checks the database with a 3 s limit)
+app.get('/health', async (req, res) => {
+    const out = { ok: true, uptime: Math.round(process.uptime()), db: 'ok', time: new Date().toISOString() };
+    try {
+        const t = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 3000));
+        const { error } = await Promise.race([supabase.from('app_settings').select('key').limit(1), t]);
+        if (error) throw error;
+    } catch (e) { out.ok = false; out.db = 'down'; }
+    res.set('Cache-Control', 'no-store').status(out.ok ? 200 : 503).json(out);
+});
 app.get('/healthz', async (req, res) => {
     if (!req.query.deep) return res.type('text').send('ok');
     // deep check: the database must answer too, otherwise the app would reload into a broken state
