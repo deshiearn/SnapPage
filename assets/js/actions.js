@@ -307,7 +307,7 @@ async function sendComment() {
     if (!text) return;
     const me = currentUser || {}, tempId = 'tmp' + Date.now();
     const parent = replyTarget ? replyTarget.id : undefined;
-    const temp = { id: tempId, author_id: me.tg_id, author_name: me.name || 'You', author_photo: me.photo_url || '', author_verified: !!me.is_verified, text, created_at: new Date().toISOString(), likes_count: 0, likes_users: [], parent_id: parent };
+    const temp = { id: tempId, author_id: me.tg_id, author_name: me.name || 'You', author_photo: me.photo_url || '', author_verified: (me.is_verified ? true : (me.is_premium ? 2 : false)), text, created_at: new Date().toISOString(), likes_count: 0, likes_users: [], parent_id: parent };
     const list = document.getElementById('commentList');
     if (!list.querySelector('.cm-item')) list.innerHTML = '';
     let el;

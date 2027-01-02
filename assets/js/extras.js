@@ -113,7 +113,7 @@ function renderChannels() {
     const list = document.getElementById('channelList');
     list.innerHTML = '';
     (currentUser.channels || []).forEach(c => {
-        const isVerified = c.verified || (currentUser && currentUser.is_verified);
+        const isVerified = (c.verified || (currentUser && currentUser.is_verified)) ? true : myBadge();
         const badge = premBadge(isVerified);
         list.innerHTML += `<div class="flex items-center justify-between bg-gray-50 p-2 rounded-lg border text-gray-900 animate-none">
             <div class="flex items-center gap-2 cursor-pointer" onclick="openProfileLink('channel', '${c.id}', '${c.username || ''}')">

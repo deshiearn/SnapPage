@@ -123,7 +123,7 @@ function refreshProfileHeader() {
     if (un) un.innerText = uname ? `@${uname}` : '';
     const lv = document.getElementById('settingsProfileLevel'); if (lv) lv.innerText = currentUser.is_premium ? '👑 Premium' : 'Free plan';
     const nm = document.getElementById('settingsProfileName');
-    if (nm) nm.innerHTML = escapeHtml(currentUser.name || 'User') + premBadge(currentUser.is_verified);
+    if (nm) nm.innerHTML = escapeHtml(currentUser.name || 'User') + premBadge(myBadge());
     if (currentUser.photo_url) {
         ['navProfilePic', 'settingsProfilePic'].forEach(id => { const e = document.getElementById(id); if (e) e.src = currentUser.photo_url; });
     }
@@ -188,7 +188,7 @@ async function initApp() {
 
         // Refresh UI with calculated DB details
         const nameEl = document.getElementById('settingsProfileName');
-        nameEl.innerHTML = escapeHtml(currentUser.name || liveUser.name) + premBadge(currentUser.is_verified);
+        nameEl.innerHTML = escapeHtml(currentUser.name || liveUser.name) + premBadge(myBadge());
         document.getElementById('settingsProfileLevel').innerText = currentUser.is_premium ? '👑 Premium' : 'Free plan';
         refreshProfileHeader();
         const nt = document.getElementById('notifyToggle'); if (nt) nt.checked = currentUser.notify_enabled !== false;
