@@ -112,7 +112,7 @@
         <div id="feedTabs" class="flex gap-2 mb-3">
             <button id="feedTabAll" onclick="setFeedMode('all')" class="feed-chip active" data-i18n="for_you">For You</button>
             <button id="feedTabFollowing" onclick="setFeedMode('following')" class="feed-chip" data-i18n="following">Following</button>
-            <button id="feedTabPremium" onclick="setFeedMode('premium')" class="feed-chip sx-chip"><svg class="sx-star"><use href="#sxStar"/></svg> Premium</button>
+            <button id="feedTabPremium" onclick="setFeedMode('premium')" class="feed-chip sx-chip"><img class="sx-star sx-emo" src="/api/starEmoji?v=1" alt="Star" decoding="async"> Premium</button>
             <button id="feedTabBlogs" onclick="setFeedMode('blogs')" class="feed-chip"><i class="fas fa-newspaper"></i> Blogs</button>
         </div>
         <div id="feed" class="space-y-4">
@@ -134,7 +134,7 @@
             <div class="rl-tabs">
                 <button class="rl-tab" data-mode="following" onclick="setShortsMode('following')">Following</button>
                 <button class="rl-tab on" data-mode="foryou" onclick="setShortsMode('foryou')">For You</button>
-                <button class="rl-tab" data-mode="premium" onclick="setShortsMode('premium')"><svg class="sx-star"><use href="#sxStar"/></svg> Premium</button>
+                <button class="rl-tab" data-mode="premium" onclick="setShortsMode('premium')"><img class="sx-star sx-emo" src="/api/starEmoji?v=1" alt="Star" decoding="async"> Premium</button>
             </div>
             <div class="rl-top-r">
                 <button onclick="toggleShortsSound()" class="rl-ic" aria-label="Sound"><i class="fas fa-volume-xmark" id="shortsSoundIcon"></i></button>
@@ -177,11 +177,10 @@
 
             <div class="tgme-group">
                 <button onclick="openModal('channelModal')" class="tgme-row"><span class="tg-ic" style="background:#8b5cf6"><i class="fas fa-robot"></i></span><span class="tgme-label" data-i18n="channels">My Channels</span><i class="fas fa-chevron-right tgme-chev"></i></button>
-                <button onclick="if(window.openWallet)openWallet();else tg.showAlert('Stars did not load. Fully close and reopen the app.')" class="tgme-row"><span class="tg-ic" style="background:linear-gradient(135deg,#ffcf3f,#ff9f0a)"><svg class="sx-star" style="color:#fff"><use href="#sxStar"/></svg></span><span class="tgme-label">My Stars</span><span class="tgi-val" id="meStarsVal">&nbsp;</span><i class="fas fa-chevron-right tgme-chev"></i></button>
+                <button onclick="if(window.openWallet)openWallet();else tg.showAlert('Stars did not load. Fully close and reopen the app.')" class="tgme-row"><span class="tg-ic" style="background:linear-gradient(135deg,#ffcf3f,#ff9f0a)"><img class="sx-star sx-emo" src="/api/starEmoji?v=1" alt="Star" decoding="async"></span><span class="tgme-label">My Stars</span><span class="tgi-val" id="meStarsVal">&nbsp;</span><i class="fas fa-chevron-right tgme-chev"></i></button>
                 <button onclick="openMonet()" class="tgme-row"><span class="tg-ic" style="background:linear-gradient(135deg,#34c759,#0a84ff)"><i class="fas fa-sack-dollar"></i></span><span class="tgme-label">Monetization &amp; Earn</span><span class="tgi-val" id="meMonetVal">&nbsp;</span><i class="fas fa-chevron-right tgme-chev"></i></button>
                 <button onclick="openMyPage()" class="tgme-row"><span class="tg-ic" style="background:linear-gradient(135deg,#f97316,#ef4444)"><i class="fas fa-newspaper"></i></span><span class="tgme-label" id="myPageLabel">Create Pages</span><i class="fas fa-chevron-right tgme-chev"></i></button>
                 <button onclick="openPremium()" class="tgme-row"><span class="tg-ic" style="background:linear-gradient(135deg,#a855f7,#0a84ff)"><i class="fas fa-crown"></i></span><span class="tgme-label">SnapPages Premium</span><i class="fas fa-chevron-right tgme-chev"></i></button>
-                <button onclick="showAppVersion()" class="tgme-row"><span class="tg-ic" style="background:#8e8e93"><i class="fas fa-circle-check"></i></span><span class="tgme-label">App version</span><span class="tgme-val" id="meVer" style="margin-left:auto;margin-right:6px;opacity:.55;font-size:14px">2.0</span><i class="fas fa-chevron-right tgme-chev"></i></button>
                 <button id="adminPanelBtn" onclick="goToAdminPanel()" class="tgme-row hidden"><span class="tg-ic" style="background:#ef4444"><i class="fas fa-user-shield"></i></span><span class="tgme-label">Admin Panel</span><i class="fas fa-chevron-right tgme-chev"></i></button>
                 <a id="supportLink" href="https://t.me/+lNYv0-1Y_Lo3NjVl" target="_blank" class="tgme-row"><span class="tg-ic" style="background:#3b82f6"><i class="fas fa-headset"></i></span><span class="tgme-label" data-i18n="support">Support</span><i class="fas fa-chevron-right tgme-chev"></i></a>
             </div>
@@ -191,7 +190,7 @@
                 <button onclick="openLegal('privacy')" class="tgme-row"><span class="tg-ic" style="background:#0ea5e9"><i class="fas fa-shield-alt"></i></span><span class="tgme-label" data-i18n="privacy">Privacy Policy</span><i class="fas fa-chevron-right tgme-chev"></i></button>
                 <button onclick="openLegal('terms')" class="tgme-row"><span class="tg-ic" style="background:#f59e0b"><i class="fas fa-file-alt"></i></span><span class="tgme-label" data-i18n="terms">Terms of Use</span><i class="fas fa-chevron-right tgme-chev"></i></button>
             </div>
-            <p class="text-center text-[11px] text-gray-400 pb-28 pt-2"><img src="/assets/img/logo.svg" width="28" height="28" alt="" style="margin:0 auto 4px;display:block" loading="lazy">SnapPagesBot · Version <span id="appVersion">__VER__</span></p>
+            <p class="me-ver"><img src="/assets/img/logo.svg" width="28" height="28" alt="" style="margin:0 auto 4px;display:block" loading="lazy">SnapPagesBot · Version 2.0 <span style="opacity:.6">(build <span id="appVersion">__VER__</span>)</span></p>
         </div>
     </main>
 
@@ -269,8 +268,8 @@
 
 
                 <div class="tgi-card">
-                    <div class="tgi-row" style="cursor:default"><span class="tg-ic" style="background:linear-gradient(135deg,#ffcf3f,#ff9f0a)"><svg class="sx-star" style="color:#fff"><use href="#sxStar"/></svg></span><span class="tgi-label">Paid post</span><label class="toggle-switch"><input type="checkbox" id="ppOn" onchange="if(window.paidToggle)paidToggle('pp');else{this.checked=false;tg.showAlert('Stars did not load. Fully close and reopen the app.')}"><span class="toggle-slider"></span></label></div>
-                    <div id="ppBox" class="hidden"><div class="sx-price"><span>Price</span><input id="ppAmt" type="number" inputmode="numeric" min="1" value="50" oninput="paidAmt('pp')"><svg class="sx-star"><use href="#sxStar"/></svg></div><div class="sx-quick"><button onclick="paidSet('pp',10)">10</button><button onclick="paidSet('pp',50)">50</button><button onclick="paidSet('pp',100)">100</button><button onclick="paidSet('pp',250)">250</button><button onclick="paidSet('pp',500)">500</button></div></div>
+                    <div class="tgi-row" style="cursor:default"><span class="tg-ic" style="background:linear-gradient(135deg,#ffcf3f,#ff9f0a)"><img class="sx-star sx-emo" src="/api/starEmoji?v=1" alt="Star" decoding="async"></span><span class="tgi-label">Paid post</span><label class="toggle-switch"><input type="checkbox" id="ppOn" onchange="if(window.paidToggle)paidToggle('pp');else{this.checked=false;tg.showAlert('Stars did not load. Fully close and reopen the app.')}"><span class="toggle-slider"></span></label></div>
+                    <div id="ppBox" class="hidden"><div class="sx-price"><span>Price</span><input id="ppAmt" type="number" inputmode="numeric" min="1" value="50" oninput="paidAmt('pp')"><img class="sx-star sx-emo" src="/api/starEmoji?v=1" alt="Star" decoding="async"></div><div class="sx-quick"><button onclick="paidSet('pp',10)">10</button><button onclick="paidSet('pp',50)">50</button><button onclick="paidSet('pp',100)">100</button><button onclick="paidSet('pp',250)">250</button><button onclick="paidSet('pp',500)">500</button></div></div>
                 </div>
                 <p class="tgi-foot"><span id="ppHint">Viewers pay Stars to unlock it. Shown in the Premium tab.</span></p>
 
@@ -346,8 +345,8 @@
                 </div>
 
                 <div class="tgi-card">
-                    <div class="tgi-row" style="cursor:default"><span class="tg-ic" style="background:linear-gradient(135deg,#ffcf3f,#ff9f0a)"><svg class="sx-star" style="color:#fff"><use href="#sxStar"/></svg></span><span class="tgi-label">Paid reel</span><label class="toggle-switch"><input type="checkbox" id="vpOn" onchange="if(window.paidToggle)paidToggle('vp');else{this.checked=false;tg.showAlert('Stars did not load. Fully close and reopen the app.')}"><span class="toggle-slider"></span></label></div>
-                    <div id="vpBox" class="hidden"><div class="sx-price"><span>Price</span><input id="vpAmt" type="number" inputmode="numeric" min="1" value="50" oninput="paidAmt('vp')"><svg class="sx-star"><use href="#sxStar"/></svg></div><div class="sx-quick"><button onclick="paidSet('vp',10)">10</button><button onclick="paidSet('vp',50)">50</button><button onclick="paidSet('vp',100)">100</button><button onclick="paidSet('vp',250)">250</button><button onclick="paidSet('vp',500)">500</button></div></div>
+                    <div class="tgi-row" style="cursor:default"><span class="tg-ic" style="background:linear-gradient(135deg,#ffcf3f,#ff9f0a)"><img class="sx-star sx-emo" src="/api/starEmoji?v=1" alt="Star" decoding="async"></span><span class="tgi-label">Paid reel</span><label class="toggle-switch"><input type="checkbox" id="vpOn" onchange="if(window.paidToggle)paidToggle('vp');else{this.checked=false;tg.showAlert('Stars did not load. Fully close and reopen the app.')}"><span class="toggle-slider"></span></label></div>
+                    <div id="vpBox" class="hidden"><div class="sx-price"><span>Price</span><input id="vpAmt" type="number" inputmode="numeric" min="1" value="50" oninput="paidAmt('vp')"><img class="sx-star sx-emo" src="/api/starEmoji?v=1" alt="Star" decoding="async"></div><div class="sx-quick"><button onclick="paidSet('vp',10)">10</button><button onclick="paidSet('vp',50)">50</button><button onclick="paidSet('vp',100)">100</button><button onclick="paidSet('vp',250)">250</button><button onclick="paidSet('vp',500)">500</button></div></div>
                 </div>
                 <p class="tgi-foot"><span id="vpHint">Viewers pay Stars to unlock it. Shown in the Premium tab.</span></p>
                 <p class="tgi-foot"><span>Short vertical clips get watched to the end.</span></p>
@@ -485,7 +484,7 @@
             <div class="sx-nav"><button class="sx-back" onclick="closeSheet('walletBg','walletSheet')"><i class="fas fa-chevron-left"></i> Back</button><h3>Telegram Stars</h3><span style="width:60px"></span></div>
             <div class="tgi-scroll">
                 <div class="tgi-card sx-balcard">
-                    <p class="sx-bal"><svg class="sx-star"><use href="#sxStar"/></svg><span id="sxBalance">0</span></p>
+                    <p class="sx-bal"><img class="sx-star sx-emo" src="/api/starEmoji?v=1" alt="Star" decoding="async"><span id="sxBalance">0</span></p>
                     <p class="sx-lbl">your balance</p>
                     <div class="sx-btnrow"><button class="sx-cta" id="sxTopBtn" onclick="sxTopUp()"><i class="fas fa-circle-plus"></i> Top Up</button><button class="sx-cta" id="sxPayBtn" onclick="sxOpenPayout()"><i class="fas fa-circle-minus"></i> Withdraw</button></div>
                     <p class="sx-earn" id="sxEarned"></p>
@@ -506,12 +505,12 @@
             <div class="sx-nav"><button class="sx-back" onclick="closeSheet('payoutBg','payoutSheet')"><i class="fas fa-chevron-left"></i> Back</button><h3>Withdraw Stars</h3><span style="width:60px"></span></div>
             <div class="tgi-scroll">
                 <div class="tgi-card sx-balcard">
-                    <p class="sx-bal"><svg class="sx-star"><use href="#sxStar"/></svg><span id="poBal">0</span></p>
+                    <p class="sx-bal"><img class="sx-star sx-emo" src="/api/starEmoji?v=1" alt="Star" decoding="async"><span id="poBal">0</span></p>
                     <p class="sx-lbl" style="margin-bottom:0">available to withdraw</p>
                 </div>
                 <p class="tgi-head">Amount</p>
                 <div class="tgi-card">
-                    <div class="sx-price" style="border-top:0"><span>Stars</span><input id="poAmt" type="number" inputmode="numeric" placeholder="0" oninput="sxPoCalc()"><svg class="sx-star"><use href="#sxStar"/></svg></div>
+                    <div class="sx-price" style="border-top:0"><span>Stars</span><input id="poAmt" type="number" inputmode="numeric" placeholder="0" oninput="sxPoCalc()"><img class="sx-star sx-emo" src="/api/starEmoji?v=1" alt="Star" decoding="async"></div>
                     <div class="sx-price"><span>You receive</span><b id="poRecv" style="font-size:17px">–</b></div>
                     <button class="tgi-row" onclick="sxPoMax()"><span class="tgi-label" style="color:var(--app-link,#007aff)">Withdraw all</span></button>
                 </div>
@@ -534,7 +533,7 @@
     <div id="unlockBg" class="hidden fixed inset-0 blur-bg z-[96] flex items-end justify-center">
         <div id="unlockSheet" class="bottom-sheet sx-mini shadow-2xl">
             <button class="sx-x abs" onclick="closeSheet('unlockBg','unlockSheet')" aria-label="Close"><i class="fas fa-xmark"></i></button>
-            <div id="unlockPrev" class="sx-uprev"><i class="sx-dust"></i><span class="sx-ubadge"><svg class="sx-star"><use href="#sxStar"/></svg><b id="unlockPrice"></b></span></div>
+            <div id="unlockPrev" class="sx-uprev"><i class="sx-dust"></i><span class="sx-ubadge"><img class="sx-star sx-emo" src="/api/starEmoji?v=1" alt="Star" decoding="async"><b id="unlockPrice"></b></span></div>
             <h3 id="unlockTitle" class="sx-h">Unlock</h3>
             <p id="unlockSub" class="sx-p"></p>
             <div class="tgi-card sx-urows"><div class="sx-urow"><span>Price</span><b id="unlockPriceRow"></b></div><div class="sx-urow"><span>Your balance</span><b id="unlockBal"></b></div></div>
@@ -546,12 +545,12 @@
     <div id="tipBg" class="hidden fixed inset-0 blur-bg z-[96] flex items-end justify-center">
         <div id="tipSheet" class="bottom-sheet sx-mini sx-tip shadow-2xl">
             <div class="sx-tiphead">
-                <div class="sx-tipbal"><small>Balance</small><b><svg class="sx-star"><use href="#sxStar"/></svg> <span id="tipBalNum">0</span></b></div>
+                <div class="sx-tipbal"><small>Balance</small><b><img class="sx-star sx-emo" src="/api/starEmoji?v=1" alt="Star" decoding="async"> <span id="tipBalNum">0</span></b></div>
                 <h3>React With Stars</h3>
                 <button class="sx-x" onclick="closeSheet('tipBg','tipSheet')" aria-label="Close"><i class="fas fa-xmark"></i></button>
             </div>
             <div class="sx-slwrap" id="tipWrap">
-                <div class="sx-bubble" id="tipBubble"><i class="sx-dust"></i><svg class="sx-star"><use href="#sxStar"/></svg><span id="tipNum">10</span></div>
+                <div class="sx-bubble" id="tipBubble"><i class="sx-dust"></i><img class="sx-star sx-emo" src="/api/starEmoji?v=1" alt="Star" decoding="async"><span id="tipNum">10</span></div>
                 <div class="sx-track"><i class="sx-fill" id="tipFill"><i class="sx-dust"></i></i></div>
                 <input id="tipRange" type="range" min="0" max="100" value="29" class="sx-range2" oninput="sxSlide(this.value)">
             </div>

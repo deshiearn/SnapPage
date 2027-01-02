@@ -22,8 +22,8 @@ window.loadTopReels = async (force) => {
 
 // One reel card. Poster image when we have one (tiny), otherwise a single paused frame loaded lazily.
 function trCardHtml(v, i, rank) {
-    if (v.paid) return `<button class="tr-card" style="animation-delay:${i * 45}ms" onclick="trOpen('${trEsc(v.id)}')" aria-label="Paid reel"><div class="tr-lock"><svg class="sx-star"><use href="#sxStar"/></svg></div></button>`;
-    const media = v.thumb ? `<img class="tr-vid on" loading="lazy" decoding="async" src="${trEsc(v.thumb)}" alt="">` : `<video class="tr-vid" data-src="${trEsc(v.src || '/api/videoStream/' + v.id)}#t=0.1" muted playsinline preload="none"></video>`;
+    if (v.paid) return `<button class="tr-card" style="animation-delay:${i * 45}ms" onclick="trOpen('${trEsc(v.id)}')" aria-label="Paid reel"><div class="tr-lock"><img class="sx-star sx-emo" src="/api/starEmoji?v=1" alt=""></div></button>`;
+    const media = v.thumb ? `<img class="tr-vid on" loading="lazy" decoding="async" onload="this.classList.add('ld')" src="${trEsc(v.thumb)}" alt="">` : `<video class="tr-vid" data-src="${trEsc(v.src || '/api/videoStream/' + v.id)}#t=0.1" muted playsinline preload="none"></video>`;
     return `<button class="tr-card" style="animation-delay:${i * 45}ms" onclick="trOpen('${trEsc(v.id)}')" aria-label="Reel by ${trEsc(v.author_name)}">${media}
         <span class="tr-shade"></span>${rank ? `<span class="tr-rank">${rank}</span>` : ''}
         ${v.author_photo ? `<img class="tr-ava" loading="lazy" src="${trEsc(v.author_photo)}" onerror="this.style.display='none'">` : ''}
