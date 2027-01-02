@@ -102,7 +102,13 @@ window.chBack = () => {
     else closeChat();
     chHaptic();
 };
-window.chatBack = () => { if (CH.view !== 'list') chBack(); else closeChat(); };
+window.chatBack = () => {
+    const on = (id) => { const e = document.getElementById(id); return e && e.classList.contains('on'); };
+    if (on('chAct')) return chSheetClose();
+    if (on('chFind')) return chFindClose();
+    const emo = document.getElementById('chEmo'); if (emo && emo.classList.contains('on')) return chEmoToggle();
+    if (CH.view !== 'list') chBack(); else closeChat();
+};
 window.chatWith = (peer) => { closeSheet('profileModalBg', 'profileSheet'); openChat({ peer: String(peer) }); };
 
 // ---------- list ----------

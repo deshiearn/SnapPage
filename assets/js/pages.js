@@ -42,9 +42,11 @@
     function overlay() {
         let o = document.getElementById('pgOv');
         if (!o) { o = document.createElement('div'); o.id = 'pgOv'; o.className = 'pg-ov'; document.body.appendChild(o); }
-        o.classList.add('on'); document.body.style.overflow = 'hidden'; return o;
+        o.classList.add('on'); document.body.style.overflow = 'hidden';
+        if (!openModalsStack.includes('__pages__')) { openModalsStack.push('__pages__'); syncBackButton(); }
+        return o;
     }
-    window.pgClose = () => { const o = document.getElementById('pgOv'); if (o) o.classList.remove('on'); document.body.style.overflow = ''; };
+    window.pgClose = () => { const o = document.getElementById('pgOv'); if (o) o.classList.remove('on'); document.body.style.overflow = ''; openModalsStack = openModalsStack.filter(m => m !== '__pages__'); syncBackButton(); };
     // iOS navigation bar: back · title · actions
     const bar = (title, right, left) => `<div class="pg-bar"><span class="pg-l">${left || '<button onclick="pgClose()" aria-label="Back"><i class="fas fa-chevron-left"></i></button>'}</span><b>${esc(title)}</b><span class="pg-r">${right || ''}</span></div>`;
 
@@ -74,12 +76,17 @@
     }
 
     // ---------- Me → Create Pages ----------
+    const setPageLabel = (has) => { const l = document.getElementById('myPageLabel'); if (l) l.textContent = has ? 'My Pages' : 'Create Pages'; try { localStorage.setItem('snap_has_page', has ? '1' : '0'); } catch (e) {} };
+    try { setPageLabel(localStorage.getItem('snap_has_page') === '1'); } catch (e) {}
+    window.pgRefreshLabel = async () => { if (window.IS_GUEST || !window.currentUser) return; const d = await post('/api/pages/mine', {}); if (d.ok) setPageLabel(!!d.page); };
+    setTimeout(() => window.pgRefreshLabel && pgRefreshLabel(), 3500);
     window.openMyPage = async () => {
         if (off()) return;
         if (window.IS_GUEST) { tg.showAlert('Log in with Telegram to create a page.'); return; }
         const d = await post('/api/pages/mine', {});
         if (!d.ok) return tg.showAlert(d.error || 'Failed');
         if (!d.premium) { if (confirm('Pages are a Premium feature. See SnapPages Premium?')) openPremium(); return; }
+        setPageLabel(!!d.page);
         if (d.page) openPage(d.page.id); else pgPageEditor();
     };
     let pendingPhoto = null;
@@ -121,7 +128,7 @@
         const d = await post('/api/pages/save', { name: document.getElementById('pgName').value, bio: document.getElementById('pgBio').value, photoBase64: pendingPhoto || undefined, links });
         if (!d.ok) return tg.showAlert(d.error || 'Failed');
         try { tg.HapticFeedback.notificationOccurred('success'); } catch (e) {}
-        openPage(d.id);
+        setPageLabel(true); openPage(d.id);
     };
     window.pgArticleEditor = (id) => {
         const a = id && cur ? cur.articles.find(x => x.id === id) : null, o = overlay();
