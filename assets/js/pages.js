@@ -11,7 +11,47 @@
         } catch (e) { return { ok: false, error: 'Network error' }; }
     };
     const ago = (d) => { const s = (Date.now() - new Date(d)) / 1000; return s < 3600 ? Math.max(1, Math.round(s / 60)) + 'm' : s < 86400 ? Math.round(s / 3600) + 'h' : Math.round(s / 86400) + 'd'; };
-    const para = (t) => esc(t).split(/\n{2,}/).map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
+    // ---- rich text: safe mini-markup (escaped first, then converted) ----
+    const inline = (s) => s
+        .replace(/`([^`\n]+)`/g, '<code>$1</code>')
+        .replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>')
+        .replace(/__([^_\n]+)__/g, '<i>$1</i>')
+        .replace(/\+\+([^+\n]+)\+\+/g, '<u>$1</u>')
+        .replace(/~~([^~\n]+)~~/g, '<s>$1</s>')
+        .replace(/\|\|([^|\n]+)\|\|/g, '<span class="pg-sp" onclick="this.classList.toggle(\'on\')">$1</span>')
+        .replace(/\[([^\]\n]{1,120})\]\((https?:\/\/[^\s)"'<>]{3,300})\)/g, '<a href="$2" target="_blank" rel="noopener nofollow" onclick="return pgLink(this)">$1</a>');
+    window.pgLink = (a) => { try { if (window.tg && tg.openLink) { tg.openLink(a.href); return false; } } catch (e) {} return true; };
+    const para = (t) => {
+        const blocks = esc(t).split(/\n{2,}/), out = [];
+        blocks.forEach(b => {
+            const lines = b.split('\n');
+            if (lines.every(l => /^(- |• )/.test(l))) return out.push('<ul>' + lines.map(l => `<li>${inline(l.replace(/^(- |• )/, ''))}</li>`).join('') + '</ul>');
+            if (lines.every(l => /^\d+\. /.test(l))) return out.push('<ol>' + lines.map(l => `<li>${inline(l.replace(/^\d+\. /, ''))}</li>`).join('') + '</ol>');
+            if (/^# /.test(b)) return out.push(`<h3 class="pg-h">${inline(b.replace(/^# /, '').replace(/\n/g, '<br>'))}</h3>`);
+            if (lines.every(l => /^&gt; ?/.test(l))) return out.push(`<blockquote>${inline(lines.map(l => l.replace(/^&gt; ?/, '')).join('<br>'))}</blockquote>`);
+            out.push(`<p>${inline(b.replace(/\n/g, '<br>'))}</p>`);
+        });
+        return out.join('');
+    };
+    const plain = (t) => String(t || '').replace(/\[([^\]]*)\]\(https?:[^)]*\)/g, '$1').replace(/(\*\*|__|\+\+|~~|\|\||`)/g, '').replace(/^(# |&gt; |> |- |\d+\. )/gm, '');
+    window.pgLinkOk = () => {
+        const r = document.getElementById('pgLinkRow'), t = document.getElementById('pgText'), inp = document.getElementById('pgLinkUrl');
+        const u = inp.value.trim(); if (!/^https?:\/\/\S{3,}$/i.test(u)) return alert('Enter a valid link starting with https://');
+        const s = +r.dataset.s, e = +r.dataset.e, v = t.value, txt = v.slice(s, e) || 'link text';
+        t.value = v.slice(0, s) + `[${txt}](${u})` + v.slice(e); r.style.display = 'none'; inp.value = 'https://'; t.focus();
+    };
+    // toolbar actions on the article textarea
+    window.pgFmt = (k) => {
+        const t = document.getElementById('pgText'); if (!t) return;
+        const s = t.selectionStart, e = t.selectionEnd, v = t.value, sel = v.slice(s, e);
+        const wrap = (a, b, ph) => { const x = sel || ph; t.value = v.slice(0, s) + a + x + b + v.slice(e); t.focus(); t.setSelectionRange(s + a.length, s + a.length + x.length); };
+        const line = (pre) => { const ls = v.lastIndexOf('\n', s - 1) + 1; t.value = v.slice(0, ls) + pre + v.slice(ls); t.focus(); t.setSelectionRange(s + pre.length, e + pre.length); };
+        if (k === 'b') wrap('**', '**', 'bold'); else if (k === 'i') wrap('__', '__', 'italic'); else if (k === 'u') wrap('++', '++', 'underline');
+        else if (k === 's') wrap('~~', '~~', 'strike'); else if (k === 'sp') wrap('||', '||', 'spoiler'); else if (k === 'c') wrap('`', '`', 'code');
+        else if (k === 'h') line('# '); else if (k === 'q') line('> '); else if (k === 'ul') line('- '); else if (k === 'ol') line('1. ');
+        else if (k === 'a') { const r = document.getElementById('pgLinkRow'); if (r) { r.style.display = 'flex'; r.dataset.s = s; r.dataset.e = e; document.getElementById('pgLinkUrl').focus(); } return; }
+        try { tg.HapticFeedback.selectionChanged(); } catch (e) {}
+    };
     const av = (p) => p || 'https://ui-avatars.com/api/?name=P&background=0a84ff&color=fff';
     const off = () => { if (window.featureOff && featureOff('pages')) { showFeatureOff('pages'); return true; } return false; };
 
@@ -66,7 +106,7 @@
         o.innerHTML = bar(p.name, `<button onclick="openShare('page',${p.id})" aria-label="Copy link"><i class="fas fa-link"></i></button>`) + `<div class="pg-body">
             <div class="pg-hero"><img src="${esc(av(p.photo))}" alt=""><h2>${premStar(p.verified)}${esc(p.name)} ${premBadge(p.verified)}</h2>${p.bio ? `<p>${esc(p.bio)}</p>` : ''}<div class="pg-links">${links}</div>
             ${mine ? `<div class="pg-actions"><button class="pg-btn" onclick="pgArticleEditor()"><i class="fas fa-plus"></i> New article</button><button class="pg-btn gray" onclick="pgPageEditor()"><i class="fas fa-pen"></i> Edit</button></div>` : ''}</div>
-            ${articles.length ? articles.map(a => `<article class="pg-card" onclick="pgOpenArticle(${a.id})"><h3>${esc(a.title)}</h3><p>${esc(a.body.slice(0, 160))}${a.body.length > 160 ? '…' : ''}</p><small>${ago(a.created_at)} ago</small></article>`).join('') : '<p class="rf-empty">No articles yet.</p>'}</div>`;
+            ${articles.length ? articles.map(a => `<article class="pg-card" onclick="pgOpenArticle(${a.id})"><h3>${esc(a.title)}</h3><p>${esc(plain(a.body).slice(0, 160))}${a.body.length > 160 ? '…' : ''}</p><small>${ago(a.created_at)} ago</small></article>`).join('') : '<p class="rf-empty">No articles yet.</p>'}</div>`;
     }
     window.pgOpenArticle = (id) => { const a = cur.articles.find(x => x.id === id); if (a) renderArticle(a); };
     function renderArticle(a) {
@@ -135,7 +175,9 @@
         o.innerHTML = bar(a ? 'Edit Article' : 'New Article', `<button class="txt" onclick="pgSaveArticle(${a ? a.id : 0})">${a ? 'Save' : 'Publish'}</button>`) + `<div class="pg-body">
             <div class="ios-group"><div class="ios-field"><label>Title</label><input id="pgTitle" maxlength="120" placeholder="Article title" value="${esc(a && a.title)}"></div></div>
             <div class="ios-head">Article</div>
-            <textarea class="ios-area" id="pgText" rows="14" maxlength="20000" placeholder="Write your article… (blank line = new paragraph)">${esc(a && a.body)}</textarea>
+            <div class="pg-tb">${[['b','<b>B</b>'],['i','<i>I</i>'],['u','<u>U</u>'],['s','<s>S</s>'],['sp','<i class="fas fa-eye-slash"></i>'],['c','<i class="fas fa-code"></i>'],['a','<i class="fas fa-link"></i>'],['h','H'],['q','<i class="fas fa-quote-left"></i>'],['ul','<i class="fas fa-list-ul"></i>'],['ol','<i class="fas fa-list-ol"></i>']].map(x => `<button type="button" onmousedown="event.preventDefault()" onclick="pgFmt('${x[0]}')">${x[1]}</button>`).join('')}</div>
+            <div id="pgLinkRow" class="pg-linkrow" style="display:none"><input id="pgLinkUrl" value="https://" inputmode="url" autocapitalize="off"><button type="button" onclick="pgLinkOk()">Add link</button></div>
+            <textarea class="ios-area" id="pgText" rows="14" maxlength="20000" placeholder="Write your article… Use the toolbar above for bold, italic, links, lists and more. (blank line = new paragraph)">${esc(a && a.body)}</textarea>
             ${a ? `<div class="pg-actions"><button class="pg-btn red" onclick="pgDelArticle(${a.id})"><i class="fas fa-trash-alt"></i> Delete article</button></div>` : ''}</div>`;
     };
     window.pgSaveArticle = async (id) => {
