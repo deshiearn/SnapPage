@@ -64,7 +64,7 @@
         const { page: p, articles, mine } = cur, o = overlay();
         const links = (p.links || []).map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener nofollow" class="pg-link"><i class="fas fa-link"></i> ${esc(l.label || l.url.replace(/^https:\/\//, '').slice(0, 28))}</a>`).join('');
         o.innerHTML = bar(p.name, `<button onclick="openShare('page',${p.id})" aria-label="Copy link"><i class="fas fa-link"></i></button>`) + `<div class="pg-body">
-            <div class="pg-hero"><img src="${esc(av(p.photo))}" alt=""><h2>${esc(p.name)} ${p.verified ? '<i class="fas fa-circle-check" style="color:#0a84ff"></i>' : ''}</h2>${p.bio ? `<p>${esc(p.bio)}</p>` : ''}<div class="pg-links">${links}</div>
+            <div class="pg-hero"><img src="${esc(av(p.photo))}" alt=""><h2>${esc(p.name)} ${p.verified ? premBadge(true) : ''}</h2>${p.bio ? `<p>${esc(p.bio)}</p>` : ''}<div class="pg-links">${links}</div>
             ${mine ? `<div class="pg-actions"><button class="pg-btn" onclick="pgArticleEditor()"><i class="fas fa-plus"></i> New article</button><button class="pg-btn gray" onclick="pgPageEditor()"><i class="fas fa-pen"></i> Edit</button></div>` : ''}</div>
             ${articles.length ? articles.map(a => `<article class="pg-card" onclick="pgOpenArticle(${a.id})"><h3>${esc(a.title)}</h3><p>${esc(a.body.slice(0, 160))}${a.body.length > 160 ? '…' : ''}</p><small>${ago(a.created_at)} ago</small></article>`).join('') : '<p class="rf-empty">No articles yet.</p>'}</div>`;
     }

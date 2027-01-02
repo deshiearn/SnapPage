@@ -21,7 +21,7 @@ function linkifyBotMentions(escapedText) {
 }
 
 // Verified (blue badge) accounts and channels show a premium emoji instead of the blue check; the founder gets their own emoji
-const premBadge = (on) => on ? ' <img class="ce pbadge" src="/api/badgeEmoji?v=2" alt="Verified" loading="lazy" decoding="async">' : '';
+const premBadge = (on) => on === 2 ? ' <img class="ce pbadge" src="/api/premiumEmoji?v=1" alt="Premium" loading="lazy" decoding="async">' : (on ? ' <img class="ce pbadge" src="/api/badgeEmoji?v=2" alt="Verified" loading="lazy" decoding="async">' : '');
 const founderBadge = (cls) => `<img class="ce ${cls || 'pbadge'}" src="/api/founderEmoji?v=1" alt="Founder" loading="lazy" decoding="async">`;
 
 function entitiesToHtml(text, entities, level) {

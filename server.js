@@ -97,7 +97,7 @@ const allowedReactions = (level) => [1, 2, 3].filter(l => l <= (level || 1)).fla
 async function levelOfUser(id) {
     id = String(id);
     const meta = (await getUserMetaBatch([id]))[id];
-    return getUserLevelCached(id, !!(meta && meta.is_verified));
+    return getUserLevelCached(id, !!(meta && (meta.is_verified || meta.snap_premium)));
 }
 
 const isPremiumActive = (until) => !!until && new Date(until).getTime() > Date.now();
@@ -1151,7 +1151,8 @@ app.get('/api/appStatus', async (req, res) => {
     const maintenance = await isMaintenanceMode();
     const supportLink = await getSupportLink();
     let ft = { off: [], msg: '' }; try { const c = await features.load(); ft = { off: [...c.off], msg: c.msg }; } catch (e) {}
-    res.json({ maintenance, supportLink, message: maintenance ? (await stars.getSettings()).maintenance_msg : '', features: ft });
+    let miniAds = true; try { const { data } = await supabase.from('app_settings').select('value').eq('key', 'mads_on').maybeSingle(); miniAds = !(data && String(data.value) === 'false'); } catch (e) {}
+    res.json({ miniAds, maintenance, supportLink, message: maintenance ? (await stars.getSettings()).maintenance_msg : '', features: ft });
 });
 
 // Browser visitors get a throw-away guest account (rate-limited per IP to protect the free tier)
@@ -1275,8 +1276,7 @@ app.post('/api/auth', async (req, res) => {
         user.ref_count = refCount || 0;
         // Verified (blue badge) users are unlocked to the top level regardless of referrals
         user.is_premium = isPremiumActive(user.premium_until);
-        if (user.is_premium) user.is_verified = true;      // Premium ⇒ verified badge
-        user.level = user.is_verified ? 3 : 1;
+        user.level = (user.is_verified || user.is_premium) ? 3 : 1;
 
         res.json({ success: true, user });
     } catch (e) {
@@ -1440,6 +1440,7 @@ app.post('/api/admin/saveAd', requireAdminUser, requireAdminPassword, async (req
     if (link && !/^https?:\/\//i.test(link)) return res.status(400).json({ error: "Link must start with https://" });
     try {
         let image_url = String(b.image_url || '').trim();
+        if (image_url && !/^https:\/\//i.test(image_url)) return res.status(400).json({ error: 'Image URL must start with https://' });
         if (b.imageBase64) {
             const up = await uploadImageToTelegram(b.imageBase64);
             if (!up) return res.status(500).json({ error: lastUploadErr || "Image upload failed — check the Storage Channel" });
@@ -1529,7 +1530,7 @@ function followErr(e) {
 // Who owns a followee? (a user is their own owner; a channel's owners are the users who added it)
 async function resolveFollowee(targetId) {
     let u = (await getUserMetaBatch([String(targetId)]))[String(targetId)];
-    if (u) return { type: 'user', premium: !!(((await getUserMetaBatch([String(u.tg_id)]))[String(u.tg_id)]) || {}).is_tg_premium, owners: [String(u.tg_id)], name: u.name, username: u.username, photo: u.photo_url, verified: !!u.is_verified, ownerVerified: !!u.is_verified, ownerId: String(u.tg_id) };
+    if (u) return { type: 'user', premium: !!(((await getUserMetaBatch([String(u.tg_id)]))[String(u.tg_id)]) || {}).is_tg_premium, owners: [String(u.tg_id)], name: u.name, username: u.username, photo: u.photo_url, verified: u.is_verified ? true : (u.snap_premium ? 2 : false), ownerVerified: !!u.is_verified || !!u.snap_premium, ownerId: String(u.tg_id) };
     const hit = (await getChannelMap()).get(String(targetId));
     if (!hit && /^-?\d{6,}$/.test(String(targetId))) {      // channel missing from the owner list: still show a profile built from its posts
         const { data: pr } = await supabase.from('posts').select('author_name').eq('author_id', String(targetId)).eq('type', 'channel').limit(1);
@@ -1671,7 +1672,7 @@ async function getUserMetaBatch(ids) {
         if (error) ({ data, error } = await supabase.from('users').select('tg_id, photo_url, username, is_verified, name, app_username').in('tg_id', missing));   // sql/20 not run yet
         if (error) ({ data } = await supabase.from('users').select('tg_id, photo_url, username, is_verified, name').in('tg_id', missing));   // sql/11 not run yet
         (data || []).forEach(u => {
-            if (isPremiumActive(u.premium_until)) { u.is_verified = true; u.snap_premium = true; }   // SnapPages Premium ⇒ verified badge
+            if (isPremiumActive(u.premium_until)) u.snap_premium = true;   // SnapPages Premium: perks + emoji before the name (the blue badge stays admin-only)
             out[u.tg_id] = u;
             userMetaCache.set(u.tg_id, { exp: Date.now() + TTL.meta, v: u });
         });
@@ -1690,15 +1691,15 @@ async function enrichAuthors(items) {
     const userIds = [...new Set(items.filter(i => i.type === 'user').map(i => String(i.author_id)))];
     const metas = userIds.length ? await getUserMetaBatch(userIds) : {};
     const levels = {};
-    await Promise.all(userIds.map(async id => { levels[id] = await getUserLevelCached(id, !!(metas[id] && metas[id].is_verified)); }));
+    await Promise.all(userIds.map(async id => { levels[id] = await getUserLevelCached(id, !!(metas[id] && (metas[id].is_verified || metas[id].snap_premium))); }));
     const ownerLevels = {};
 
     return Promise.all(items.map(async item => {
         let photo = `https://ui-avatars.com/api/?name=${encodeURIComponent(item.author_name || 'U')}`;
-        let level = 1, username = '', verified = false, liveName = null, premium = false;
+        let level = 1, username = '', verified = false, liveName = null, premium = false, snapPrem = false;
         if (item.type === 'user') {
             const u = metas[String(item.author_id)];
-            if (u) { if (u.photo_url) photo = u.photo_url; username = u.app_username || u.username || ''; verified = !!u.is_verified; premium = !!u.is_tg_premium; if (u.name) liveName = u.name; }
+            if (u) { if (u.photo_url) photo = u.photo_url; username = u.app_username || u.username || ''; verified = !!u.is_verified; snapPrem = !!u.snap_premium; premium = !!u.is_tg_premium; if (u.name) liveName = u.name; }
             level = levels[String(item.author_id)] || 1;
         } else if (item.type === 'channel') {
             const hit = channelMap.get(String(item.author_id));
@@ -1713,7 +1714,7 @@ async function enrichAuthors(items) {
                 level = ownerLevels[oid];
             }
         }
-        return { ...item, ...(liveName ? { author_name: liveName } : {}), author_photo: photo, author_level: level, author_username: username, author_verified: verified || String(item.author_id) === FOUNDER_ID, author_premium: premium, author_founder: item.type === 'user' && String(item.author_id) === FOUNDER_ID };
+        return { ...item, ...(liveName ? { author_name: liveName } : {}), author_photo: photo, author_level: level, author_username: username, author_verified: (verified || String(item.author_id) === FOUNDER_ID) ? true : (snapPrem ? 2 : false), author_premium: premium, author_founder: item.type === 'user' && String(item.author_id) === FOUNDER_ID };
     }));
 }
 
@@ -2032,6 +2033,8 @@ let premiumPackCache = { exp: 0, list: [] };
 // Badges: one emoji from a pack each, resolved once and streamed (verified/"premium" badge, founder mark)
 const BADGES = {
     badgeEmoji: { pack: process.env.BADGE_EMOJI_PACK || 'CenterOfPacks66572647', index: parseInt(process.env.BADGE_EMOJI_INDEX || '12'), fid: null, exp: 0 },
+    premiumEmoji: { pack: 'Statusvideobytaraxd', index: 3, fid: null, exp: 0 },   // 4th emoji: shown before a SnapPages Premium member's name
+    starEmoji: { pack: 'Statusvideobytaraxd', index: 4, fid: null, exp: 0 },      // 5th emoji: the app's Star icon
     founderEmoji: { pack: process.env.FOUNDER_EMOJI_PACK || 'Taj_Mehyar', index: parseInt(process.env.FOUNDER_EMOJI_INDEX || '0'), fid: null, exp: 0 }
 };
 Object.keys(BADGES).forEach(name => app.get('/api/' + name, async (req, res) => {
@@ -2347,7 +2350,7 @@ app.post('/api/getComments', async (req, res) => {
         const rows = data || [];
         try {      // live name + photo for each commenter (one cached batch lookup)
             const metas = await getUserMetaBatch([...new Set(rows.map(c => String(c.author_id)))]);
-            rows.forEach(c => { const m = metas[String(c.author_id)]; if (m) { c.author_photo = m.photo_url || ''; if (m.name) c.author_name = m.name; c.author_verified = !!m.is_verified || String(c.author_id) === FOUNDER_ID; c.author_premium = !!m.is_tg_premium; } });
+            rows.forEach(c => { const m = metas[String(c.author_id)]; if (m) { c.author_photo = m.photo_url || ''; if (m.name) c.author_name = m.name; c.author_verified = (!!m.is_verified || String(c.author_id) === FOUNDER_ID) ? true : (m.snap_premium ? 2 : false); c.author_premium = !!m.is_tg_premium; } });
         } catch (e) { /* names/photos are cosmetic */ }
         res.json(rows);
     } catch (e) {
