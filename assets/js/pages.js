@@ -14,6 +14,8 @@
     // ---- rich text: safe mini-markup (escaped first, then converted) ----
     const inline = (s) => ceHtml(s)
         .replace(/`([^`\n]+)`/g, '<code>$1</code>')
+        .replace(/==([^=\n]+)==/g, '<mark>$1</mark>')
+        .replace(/\{(red|orange|green|blue|purple|pink|gray)\|([^}\n]+)\}/g, '<span class="pg-c-$1">$2</span>')
         .replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>')
         .replace(/__([^_\n]+)__/g, '<i>$1</i>')
         .replace(/\+\+([^+\n]+)\+\+/g, '<u>$1</u>')
@@ -25,6 +27,9 @@
         const blocks = esc(t).split(/\n{2,}/), out = [];
         blocks.forEach(b => {
             const lines = b.split('\n');
+            if (/^-{3,}$/.test(b.trim())) return out.push('<hr>');
+            { const im = /^!\[([^\]\n]{0,80})\]\((https:\/\/[^\s)"'<>]{5,400})\)$/.exec(b.trim()); if (im) return out.push(`<figure class="pg-fig"><img src="${im[2]}" alt="${im[1]}" loading="lazy" decoding="async">${im[1] ? `<figcaption>${im[1]}</figcaption>` : ''}</figure>`); }
+            if (/^\^ /.test(b)) return out.push(`<p style="text-align:center">${inline(b.replace(/^\^ /, '').replace(/\n/g, '<br>'))}</p>`);
             if (lines.every(l => /^(- |• )/.test(l))) return out.push('<ul>' + lines.map(l => `<li>${inline(l.replace(/^(- |• )/, ''))}</li>`).join('') + '</ul>');
             if (lines.every(l => /^\d+\. /.test(l))) return out.push('<ol>' + lines.map(l => `<li>${inline(l.replace(/^\d+\. /, ''))}</li>`).join('') + '</ol>');
             if (/^# /.test(b)) return out.push(`<h3 class="pg-h">${inline(b.replace(/^# /, '').replace(/\n/g, '<br>'))}</h3>`);
@@ -33,7 +38,7 @@
         });
         return out.join('');
     };
-    const plain = (t) => cePlain(t).replace(/\[([^\]]*)\]\(https?:[^)]*\)/g, '$1').replace(/(\*\*|__|\+\+|~~|\|\||`)/g, '').replace(/^(# |&gt; |> |- |\d+\. )/gm, '');
+    const plain = (t) => cePlain(t).replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/^-{3,}$/gm, '').replace(/==|\{(red|orange|green|blue|purple|pink|gray)\||^\^ /gm, '').replace(/\[([^\]]*)\]\(https?:[^)]*\)/g, '$1').replace(/(\*\*|__|\+\+|~~|\|\||`)/g, '').replace(/^(# |&gt; |> |- |\d+\. )/gm, '');
     window.pgLinkOk = () => {
         const r = document.getElementById('pgLinkRow'), t = document.getElementById('pgText'), inp = document.getElementById('pgLinkUrl');
         const u = inp.value.trim(); if (!/^https?:\/\/\S{3,}$/i.test(u)) return alert('Enter a valid link starting with https://');
@@ -41,18 +46,65 @@
         t.value = v.slice(0, s) + `[${txt}](${u})` + v.slice(e); r.style.display = 'none'; inp.value = 'https://'; t.focus();
     };
     // toolbar actions on the article textarea
+    // edits go through execCommand so the browser's Undo/Redo keeps working
+    const put = (t, s, e, txt, selS, selE) => {
+        t.focus(); t.setSelectionRange(s, e);
+        let ok = false; try { ok = document.execCommand('insertText', false, txt); } catch (x) {}
+        if (!ok) { t.value = t.value.slice(0, s) + txt + t.value.slice(e); t.dispatchEvent(new Event('input', { bubbles: true })); }
+        t.setSelectionRange(selS, selE);
+    };
     window.pgFmt = (k) => {
         const t = document.getElementById('pgText'); if (!t) return;
+        if (k === 'undo' || k === 'redo') { t.focus(); try { document.execCommand(k); } catch (x) {} return; }
         const s = t.selectionStart, e = t.selectionEnd, v = t.value, sel = v.slice(s, e);
-        const wrap = (a, b, ph) => { const x = sel || ph; t.value = v.slice(0, s) + a + x + b + v.slice(e); t.focus(); t.setSelectionRange(s + a.length, s + a.length + x.length); };
-        const line = (pre) => { const ls = v.lastIndexOf('\n', s - 1) + 1; t.value = v.slice(0, ls) + pre + v.slice(ls); t.focus(); t.setSelectionRange(s + pre.length, e + pre.length); };
-        if (k === 'b') wrap('**', '**', 'bold'); else if (k === 'i') wrap('__', '__', 'italic'); else if (k === 'u') wrap('++', '++', 'underline');
-        else if (k === 's') wrap('~~', '~~', 'strike'); else if (k === 'sp') wrap('||', '||', 'spoiler'); else if (k === 'c') wrap('`', '`', 'code');
+        const wrap = (a, b, ph) => { const x = sel || ph; put(t, s, e, a + x + b, s + a.length, s + a.length + x.length); };
+        const line = (pre) => { const ls = v.lastIndexOf('\n', s - 1) + 1; put(t, ls, ls, pre, s + pre.length, e + pre.length); };
+        const block = (txt) => { const pre = v.slice(0, s).length && !/\n\n$/.test(v.slice(0, s)) ? '\n\n' : ''; put(t, s, e, pre + txt + '\n\n', s + pre.length + txt.length + 2, s + pre.length + txt.length + 2); };
+        const M = { b: ['**', '**', 'bold'], i: ['__', '__', 'italic'], u: ['++', '++', 'underline'], s: ['~~', '~~', 'strike'], sp: ['||', '||', 'spoiler'], c: ['`', '`', 'code'], hl: ['==', '==', 'highlight'] };
+        if (M[k]) wrap(...M[k]);
         else if (k === 'e') { openEmojiPicker('pgText'); return; }
-        else if (k === 'h') line('# '); else if (k === 'q') line('> '); else if (k === 'ul') line('- '); else if (k === 'ol') line('1. ');
+        else if (k === 'h') line('# '); else if (k === 'q') line('> '); else if (k === 'ul') line('- '); else if (k === 'ol') line('1. '); else if (k === 'ct') line('^ ');
+        else if (k === 'hr') block('---');
+        else if (k === 'col') { const r = document.getElementById('pgColRow'); if (r) r.style.display = r.style.display === 'flex' ? 'none' : 'flex'; return; }
+        else if (k === 'img') return pgPickImage();
         else if (k === 'a') { const r = document.getElementById('pgLinkRow'); if (r) { r.style.display = 'flex'; r.dataset.s = s; r.dataset.e = e; document.getElementById('pgLinkUrl').focus(); } return; }
-        try { tg.HapticFeedback.selectionChanged(); } catch (e) {}
+        try { tg.HapticFeedback.selectionChanged(); } catch (x) {}
     };
+    window.pgColor = (c) => {
+        const t = document.getElementById('pgText'); if (!t) return; const s = t.selectionStart, e = t.selectionEnd, x = t.value.slice(s, e) || 'colored text';
+        put(t, s, e, `{${c}|${x}}`, s + c.length + 2, s + c.length + 2 + x.length); document.getElementById('pgColRow').style.display = 'none';
+    };
+    window.pgPickImage = () => {
+        let f = document.getElementById('pgImgFile');
+        if (!f) { f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*'; f.id = 'pgImgFile'; f.className = 'hidden'; document.body.appendChild(f); }
+        f.onchange = () => {
+            const file = f.files && f.files[0]; f.value = ''; if (!file) return;
+            const r = new FileReader();
+            r.onload = (ev) => {
+                const img = new Image();
+                img.onload = async () => {
+                    const k = Math.min(1, 1080 / img.width), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+                    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+                    const d = await post('/api/pages/upload', { imageBase64: c.toDataURL('image/jpeg', 0.8) });
+                    if (!d.ok) return tg.showAlert(d.error || 'Upload failed');
+                    const t = document.getElementById('pgText'), pos = t.selectionStart, txt = `![](${d.url})`;
+                    const pre = pos && !/\n\n$/.test(t.value.slice(0, pos)) ? '\n\n' : '';
+                    put(t, pos, t.selectionEnd, pre + txt + '\n\n', pos + pre.length + txt.length + 2, pos + pre.length + txt.length + 2);
+                };
+                img.src = ev.target.result;
+            };
+            r.readAsDataURL(file);
+        };
+        f.click();
+    };
+    window.pgMode = (m) => {
+        const t = document.getElementById('pgText'), p = document.getElementById('pgPrev'); if (!t || !p) return;
+        const prev = m === 'prev'; t.style.display = prev ? 'none' : ''; p.style.display = prev ? '' : 'none';
+        document.getElementById('pgTb').style.display = prev ? 'none' : ''; 
+        document.querySelectorAll('.pg-seg button').forEach(b => b.classList.toggle('on', b.dataset.m === (prev ? 'prev' : 'edit')));
+        if (prev) p.innerHTML = `<h2 class="pg-ph">${esc(document.getElementById('pgTitle').value)}</h2>` + para(t.value || '');
+    };
+    window.pgCount = () => { const t = document.getElementById('pgText'), c = document.getElementById('pgCnt'); if (!t || !c) return; const w = (t.value.trim().match(/\S+/g) || []).length; c.textContent = `${w} words · ${Math.max(1, Math.round(w / 200))} min read`; try { localStorage.setItem('pg_draft_' + (window.__pgDraftKey || 'new'), JSON.stringify({ t: document.getElementById('pgTitle').value, b: t.value })); } catch (x) {} };
     const av = (p) => p || 'https://ui-avatars.com/api/?name=P&background=0a84ff&color=fff';
     const off = () => { if (window.featureOff && featureOff('pages')) { showFeatureOff('pages'); return true; } return false; };
 
@@ -172,18 +224,24 @@
         setPageLabel(true); openPage(d.id);
     };
     window.pgArticleEditor = (id) => {
-        const a = id && cur ? cur.articles.find(x => x.id === id) : null, o = overlay();
+        const a = id && cur ? cur.articles.find(x => x.id === id) : null, o = overlay(); window.__pgDraftKey = a ? 'a' + a.id : 'new';
         o.innerHTML = bar(a ? 'Edit Article' : 'New Article', `<button class="txt" onclick="pgSaveArticle(${a ? a.id : 0})">${a ? 'Save' : 'Publish'}</button>`) + `<div class="pg-body">
             <div class="ios-group"><div class="ios-field"><label>Title</label><input id="pgTitle" maxlength="120" placeholder="Article title" value="${esc(a && a.title)}"></div></div>
             <div class="ios-head">Article</div>
-            <div class="pg-tb">${[['b','<b>B</b>'],['i','<i>I</i>'],['u','<u>U</u>'],['s','<s>S</s>'],['sp','<i class="fas fa-eye-slash"></i>'],['c','<i class="fas fa-code"></i>'],['a','<i class="fas fa-link"></i>'],['h','H'],['q','<i class="fas fa-quote-left"></i>'],['ul','<i class="fas fa-list-ul"></i>'],['ol','<i class="fas fa-list-ol"></i>'],['e','🙂']].map(x => `<button type="button" onmousedown="event.preventDefault()" onclick="pgFmt('${x[0]}')">${x[1]}</button>`).join('')}</div>
+            <div class="pg-seg"><button type="button" class="on" data-m="edit" onclick="pgMode('edit')">Write</button><button type="button" data-m="prev" onclick="pgMode('prev')">Preview</button></div>
+            <div class="pg-tb" id="pgTb">${[['undo','<i class="fas fa-rotate-left"></i>'],['redo','<i class="fas fa-rotate-right"></i>'],['b','<b>B</b>'],['i','<i>I</i>'],['u','<u>U</u>'],['s','<s>S</s>'],['hl','<mark>A</mark>'],['col','<i class="fas fa-palette"></i>'],['sp','<i class="fas fa-eye-slash"></i>'],['c','<i class="fas fa-code"></i>'],['a','<i class="fas fa-link"></i>'],['h','H'],['q','<i class="fas fa-quote-left"></i>'],['ul','<i class="fas fa-list-ul"></i>'],['ol','<i class="fas fa-list-ol"></i>'],['ct','<i class="fas fa-align-center"></i>'],['hr','<i class="fas fa-minus"></i>'],['img','<i class="fas fa-image"></i>'],['e','🙂']].map(x => `<button type="button" onmousedown="event.preventDefault()" onclick="pgFmt('${x[0]}')">${x[1]}</button>`).join('')}</div>
+            <div id="pgColRow" class="pg-colrow" style="display:none">${['red','orange','green','blue','purple','pink','gray'].map(c => `<button type="button" class="pg-c-${c}" onmousedown="event.preventDefault()" onclick="pgColor('${c}')">●</button>`).join('')}</div>
             <div id="pgLinkRow" class="pg-linkrow" style="display:none"><input id="pgLinkUrl" value="https://" inputmode="url" autocapitalize="off"><button type="button" onclick="pgLinkOk()">Add link</button></div>
-            <textarea class="ios-area" id="pgText" rows="14" maxlength="20000" placeholder="Write your article… Use the toolbar above for bold, italic, links, lists and more. (blank line = new paragraph)">${esc(a && a.body)}</textarea>
+            <textarea class="ios-area" id="pgText" rows="14" maxlength="20000" oninput="pgCount()" placeholder="Write your article… Use the toolbar above for bold, italic, links, lists and more. (blank line = new paragraph)">${esc(a && a.body)}</textarea>
+            <div id="pgPrev" class="pg-prev" style="display:none"></div><p id="pgCnt" class="pg-cnt"></p>
             ${a ? `<div class="pg-actions"><button class="pg-btn red" onclick="pgDelArticle(${a.id})"><i class="fas fa-trash-alt"></i> Delete article</button></div>` : ''}</div>`;
+        try { if (!a) { const dr = JSON.parse(localStorage.getItem('pg_draft_new') || 'null'); if (dr && (dr.t || dr.b)) { document.getElementById('pgTitle').value = dr.t || ''; document.getElementById('pgText').value = dr.b || ''; } } } catch (x) {}
+        pgCount();
     };
     window.pgSaveArticle = async (id) => {
         const d = await post('/api/pages/articleSave', { id: id || undefined, title: document.getElementById('pgTitle').value, body: document.getElementById('pgText').value });
         if (!d.ok) return tg.showAlert(d.error || 'Failed');
+        try { localStorage.removeItem('pg_draft_new'); } catch (x) {}
         openPage(cur.page.id);
     };
     window.pgDelArticle = async (id) => {

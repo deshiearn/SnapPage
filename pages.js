@@ -73,6 +73,18 @@ function register({ app, supabase, validateTGData, isRealTgId, uploadImage }) {
             res.json({ success: true, id: r.data.id });
         } catch (e) { fail(res, e); }
     });
+    app.post('/api/pages/upload', async (req, res) => {
+        const u = validateTGData(req.body && req.body.initData); if (!u) return res.status(403).json({ error: 'Unauthorized' });
+        const me = String(u.id);
+        try {
+            if (!(await isPremium(me))) return res.status(402).json({ error: 'Publishing is a Premium feature.', needPremium: true });
+            const b = req.body.imageBase64;
+            if (typeof b !== 'string' || b.length < 100 || b.length > 2500000) return res.status(413).json({ error: 'Image is too large.' });
+            const url = uploadImage ? await uploadImage(b) : null;
+            if (!url) return res.status(500).json({ error: 'Upload failed.' });
+            res.json({ ok: true, url });
+        } catch (e) { fail(res, e); }
+    });
     app.post('/api/pages/articleSave', async (req, res) => {
         const me = who(req, res, true); if (!me) return;
         try {
