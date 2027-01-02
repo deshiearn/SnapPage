@@ -11,6 +11,7 @@ const chApi = async (path, body) => {
 };
 const CE_RE = /\[\[ce:(\d{5,30})\]\]/g;
 const chRich = (t) => chEsc(t).replace(CE_RE, (m, id) => `<img class="ce ch-ce" src="/api/customEmoji/${id}" alt="⭐" loading="lazy" decoding="async">`);
+const chName = (p) => premStar(p.verified) + chEsc(p.name) + premBadge(p.verified);
 const chPlain = (t) => String(t || '').replace(CE_RE, '⭐');
 const chIsJumbo = (t) => /^(?:\s*(?:\[\[ce:\d{5,30}\]\]|\p{Extended_Pictographic}\uFE0F?)\s*){1,3}$/u.test(t);
 const chAva = (p) => (p && p.photo) || `https://ui-avatars.com/api/?name=${encodeURIComponent((p && p.name) || 'U')}&background=random&color=fff`;
@@ -128,7 +129,7 @@ function chDrawThreads() {
     const list = CH.filter === 'unread' ? CH.threads.filter(t => t.unread > 0) : CH.threads;
     body.innerHTML = head + (list.length ? `<div class="ch-group">${list.map((t, i) => `
       <button class="ch-row" style="animation-delay:${Math.min(i, 10) * 25}ms" onclick="chOpenThread(${t.id})"><img class="ch-ava" loading="lazy" src="${chEsc(chAva(t.peer))}" onerror="this.src='https://ui-avatars.com/api/?name=U'" alt="">
-        <span class="ch-rt"><span class="ch-r1"><b>${chEsc(t.peer.name)}</b><em>${chTime(t.at)}</em></span><span class="ch-r2"><span class="${t.unread ? 'ch-prev u' : 'ch-prev'}">${t.mine ? 'You: ' : ''}${chEsc(chPlain(t.last))}</span>${t.unread ? `<i class="ch-badge">${typeof t.unread === 'number' ? (t.unread > 99 ? '99+' : t.unread) : ''}</i>` : ''}</span></span></button>`).join('')}</div>`
+        <span class="ch-rt"><span class="ch-r1"><b>${chName(t.peer)}</b><em>${chTime(t.at)}</em></span><span class="ch-r2"><span class="${t.unread ? 'ch-prev u' : 'ch-prev'}">${t.mine ? 'You: ' : ''}${chEsc(chPlain(t.last))}</span>${t.unread ? `<i class="ch-badge">${typeof t.unread === 'number' ? (t.unread > 99 ? '99+' : t.unread) : ''}</i>` : ''}</span></span></button>`).join('')}</div>`
       : `<div class="ch-empty"><i class="fas fa-comment-dots"></i><p>${CH.filter === 'unread' ? 'No unread chats' : 'No chats yet'}</p><small>Start a conversation with someone new</small><button class="ch-find" onclick="chFindFriend()"><i class="fas fa-user-plus"></i> Find Friend</button></div>`);
 }
 
@@ -141,7 +142,7 @@ async function chOpenPeer(peer) {
 }
 async function chEnterConv(t) {
     CH.cur = t; CH.msgs = []; CH.view = 'conv';
-    document.getElementById('chcAva').src = chAva(t.peer); document.getElementById('chcName').textContent = t.peer.name;
+    document.getElementById('chcAva').src = chAva(t.peer); document.getElementById('chcName').innerHTML = chName(t.peer);
     document.getElementById('chMsgs').innerHTML = '<div class="ch-load"><i class="fas fa-spinner fa-spin"></i></div>';
     document.getElementById('chInp').value = ''; chGrow(document.getElementById('chInp'));
     chShow('chConv', true);
@@ -163,7 +164,7 @@ function chDrawMsgs(bottom) {
     const clr = CH.cur ? parseInt(localStorage.getItem('chClr_' + CH.cur.id) || '0') : 0;
     if (clr) CH.msgs = CH.msgs.filter(m => !m.id || m.id > clr);
     const el = document.getElementById('chMsgs'), prevH = el.scrollHeight;
-    if (!CH.msgs.length) { el.innerHTML = `<div class="ch-empty"><img class="ch-ava big" src="${chEsc(chAva(CH.cur.peer))}" alt=""><p>${chEsc(CH.cur.peer.name)}</p><small>Say hello 👋</small></div>`; return; }
+    if (!CH.msgs.length) { el.innerHTML = `<div class="ch-empty"><img class="ch-ava big" src="${chEsc(chAva(CH.cur.peer))}" alt=""><p>${chName(CH.cur.peer)}</p><small>Say hello 👋</small></div>`; return; }
     let rk = 0; for (let k = CH.msgs.length - 1; k >= 0; k--) { if (CH.msgs[k].mine) { CH.msgs[k]._seen = rk >= (CH.pu || 0); rk++; } }
     const lastMine = CH.msgs.map(m => m.mine).lastIndexOf(true);
     const readIdx = (CH.peerRead && lastMine >= 0 && lastMine === CH.msgs.length - 1) ? lastMine : -1;
@@ -346,7 +347,7 @@ async function chFindLoad(q) {
     const el = document.getElementById('chFindList'); el.innerHTML = '<div class="ch-load"><i class="fas fa-spinner fa-spin"></i></div>';
     const j = await chApi('people', { q });
     if (j.error) { el.innerHTML = `<div class="ch-empty"><p>${chEsc(j.error)}</p></div>`; return; }
-    el.innerHTML = (j.users || []).length ? j.users.map(u => `<button class="ch-row" onclick="chFindPick('${u.id}')"><img class="ch-ava" loading="lazy" src="${chEsc(chAva(u))}" onerror="this.src='https://ui-avatars.com/api/?name=U'" alt=""><span class="ch-rt"><span class="ch-r1"><b>${chEsc(u.name)}${u.verified ? ' <i class="fas fa-circle-check" style="color:#0a84ff;font-size:13px"></i>' : ''}</b></span><span class="ch-prev">${u.username ? '@' + chEsc(u.username) + ' · ' : ''}${chAgo(u.last)}</span></span></button>`).join('') : '<div class="ch-empty"><p>No one found</p></div>';
+    el.innerHTML = (j.users || []).length ? j.users.map(u => `<button class="ch-row" onclick="chFindPick('${u.id}')"><img class="ch-ava" loading="lazy" src="${chEsc(chAva(u))}" onerror="this.src='https://ui-avatars.com/api/?name=U'" alt=""><span class="ch-rt"><span class="ch-r1"><b>${chName(u)}</b></span><span class="ch-prev">${u.username ? '@' + chEsc(u.username) + ' · ' : ''}${chAgo(u.last)}</span></span></button>`).join('') : '<div class="ch-empty"><p>No one found</p></div>';
 }
 window.chFindPick = (id) => { chFindClose(); openChat({ peer: String(id) }); };
 // tapping another tab in the bottom menu leaves Chats

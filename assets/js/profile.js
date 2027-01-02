@@ -48,9 +48,9 @@ function renderProfile(p) {
             <button onclick="closeSheet('profileModalBg','profileSheet')" class="tgme-circle" style="left:14px;top:18px" aria-label="Close"><i class="fas fa-times"></i></button>
             <button onclick="openShare('profile', '${p.id}')" class="tgme-circle" style="right:14px;top:18px" aria-label="Share &amp; copy link"><i class="fas fa-link"></i></button>
             ${p.founder ? '<span class="fd-orb o1"></span><span class="fd-orb o2"></span><i class="fd-sp s1"></i><i class="fd-sp s2"></i><i class="fd-sp s3"></i><i class="fd-sp s4"></i><i class="fd-sp s5"></i><i class="fd-sp s6"></i>' : ''}
-            ${p.founder ? '<div class="fd-nft" id="fdNft"></div>' : ''}
+            ${p.founder ? '<div class="fd-bg" id="fdBg"></div>' : ''}
             ${p.founder
-                ? `<div class="fd-avwrap"><img class="fd-crown fd-emoji" src="/api/founderEmoji?v=1" alt="Founder"><div class="fd-ring"><img src="${p.photo}" class="pf-avatar" onerror="this.src='https://ui-avatars.com/api/?name=U'"></div></div>`
+                ? `<div class="fd-avwrap"><div class="fd-nft" id="fdNft"></div><img class="fd-crown fd-emoji" src="/api/founderEmoji?v=1" alt="Founder"><div class="fd-ring"><img src="${p.photo}" class="pf-avatar" onerror="this.src='https://ui-avatars.com/api/?name=U'"></div></div>`
                 : `<img src="${p.photo}" class="pf-avatar" onerror="this.src='https://ui-avatars.com/api/?name=U'">`}
             <h2 class="pf-name">${star}${escapeHtml(p.name || 'User')}${verified}</h2>${vby}
             ${founder}
@@ -296,12 +296,17 @@ window.openPerks = () => {
     openSheet('legalModalBg', 'legalSheet');
 };
 
-// Founder profile: NFT emojis float in from the top and from the bottom around the profile photo
 window.fdNftLoad = async () => {
     const box = document.getElementById('fdNft'); if (!box || box.dataset.done) return; box.dataset.done = 1;
     try {
         const ids = await (await fetch('/api/founderNft')).json(); if (!Array.isArray(ids) || !ids.length) return;
-        const spots = [[12,8],[30,3],[52,6],[74,4],[90,10],[6,34],[94,38],[8,62],[92,64],[14,88],[36,94],[58,90],[80,93]];
-        box.innerHTML = spots.map((s, i) => `<img class="ce fd-ne ${i % 2 ? 'dn' : 'up'}" style="left:${s[0]}%;top:${s[1]}%;animation-delay:${(i * 0.23).toFixed(2)}s,${(i * 0.4).toFixed(2)}s" src="/api/customEmoji/${ids[i % ids.length]}" alt="" loading="lazy" decoding="async">`).join('');
+        // an arc of glowing NFT emojis around the photo (like Telegram's profile gifts), plus a faint pattern behind
+        const ang = [-172, -142, -112, -68, -38, -8, 16, 164], rx = 86, ry = 80;
+        box.innerHTML = ang.map((d, i) => {
+            const r = d * Math.PI / 180, x = Math.cos(r) * rx, y = Math.sin(r) * ry;
+            return `<span class="fd-ne" style="--x:${x.toFixed(1)}px;--y:${y.toFixed(1)}px;--d:${(i * 0.16).toFixed(2)}s;--f:${(3.2 + (i % 3) * 0.7).toFixed(1)}s"><img class="ce" src="/api/customEmoji/${ids[i % ids.length]}" alt="" loading="lazy" decoding="async"></span>`;
+        }).join('');
+        const bg = document.getElementById('fdBg');
+        if (bg) bg.innerHTML = Array.from({ length: 22 }, (_, i) => `<img class="ce" style="left:${(i * 37 + 7) % 92}%;top:${(i * 53 + 5) % 70}%;--d:${(i * 0.3).toFixed(1)}s" src="/api/customEmoji/${ids[i % ids.length]}" alt="" loading="lazy" decoding="async">`).join('');
     } catch (e) {}
 };
