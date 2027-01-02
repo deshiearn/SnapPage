@@ -27,6 +27,7 @@
 
     <!-- Telegram SDK must run first (core.js reads window.Telegram.WebApp) -->
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script>try{var w=window.Telegram&&Telegram.WebApp;if(w){w.ready();w.expand();}}catch(e){}</script>
     <script src="https://app.miniempire.app/mads/sdk.js"></script>
 
     <!-- Styles: app first, then icons + Tailwind (same order the old inline setup resolved in) -->
