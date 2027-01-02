@@ -2086,6 +2086,19 @@ const ceFileIds = new Map();
 const ceRemember = (id, fid) => { ceFileIds.delete(id); ceFileIds.set(id, fid); if (ceFileIds.size > 1500) ceFileIds.delete(ceFileIds.keys().next().value); };
 const ceStaticFileId = (st) => (st.is_animated || st.is_video) ? (st.thumbnail && st.thumbnail.file_id) : st.file_id;
 const cePending = new Map();
+// Emoji ids of the founder's NFT pack (shown floating around the founder's profile photo)
+let nftCache = { exp: 0, ids: [] };
+app.get('/api/founderNft', async (req, res) => {
+    res.set('Cache-Control', 'public, max-age=3600');
+    if (Date.now() < nftCache.exp) return res.json(nftCache.ids);
+    try {
+        let pack = 'Snappagesnft';
+        try { const { data } = await supabase.from('app_settings').select('value').eq('key', 'founder_nft_pack').maybeSingle(); if (data && data.value) pack = String(data.value).trim(); } catch (e) {}
+        const set = await bot.telegram.getStickerSet(pack);
+        nftCache = { exp: Date.now() + 3600000, ids: (set.stickers || []).map(x => x.custom_emoji_id).filter(Boolean).slice(0, 24) };
+    } catch (e) { nftCache = { exp: Date.now() + 120000, ids: nftCache.ids }; }
+    res.json(nftCache.ids);
+});
 app.get('/api/customEmoji/:id', async (req, res) => {
     const id = String(req.params.id);
     if (!/^\d{5,30}$/.test(id)) return res.status(404).end();

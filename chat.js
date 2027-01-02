@@ -211,7 +211,7 @@ function register({ app, supabase, validateTGData, isRealTgId, bot, requireAdmin
             }
             const pm = await people([peerOf(t, id)]);
             const blockedByMe = await supabase.from('chat_blocks').select('blocker').eq('blocker', id).eq('blocked', peerOf(t, id)).maybeSingle();
-            res.json({ messages: msgs, more: msgs.length === 40, thread: shape(t, id, pm), blocked: !!blockedByMe.data });
+            res.json({ messages: msgs, peerUnread: (t.user_a === id ? t.unread_b : t.unread_a) || 0, more: msgs.length === 40, thread: shape(t, id, pm), blocked: !!blockedByMe.data });
         } catch (e) { res.status(500).json({ error: 'Could not load messages' }); }
     });
     app.post('/api/chat/read', async (req, res) => {
@@ -238,20 +238,28 @@ function register({ app, supabase, validateTGData, isRealTgId, bot, requireAdmin
             const msg = { id: m.id, body, at: m.created_at };
             emit(peer, { t: 'msg', thread: t.id, msg: { ...msg, mine: false }, from: id });
             emit(id, { t: 'sent', thread: t.id, cid: req.body.cid || null, msg: { ...msg, mine: true } });   // other open devices
-            notifyOffline(id, peer, t.id);
+            notifyOffline(id, peer, t.id, body);
             res.json({ ok: true, msg: { ...msg, mine: true } });
         } catch (e) { res.status(500).json({ error: 'Could not send' }); }
     });
     // one Telegram ping per conversation per 30 min, only if the receiver is not in the app right now
     const pinged = new Map();
-    async function notifyOffline(from, to, tid) {
+    async function notifyOffline(from, to, tid, body) {
         try {
             if (!isRealTgId(to) || onlineRecently(to, 90000)) return;
             const k = to + ':' + tid, last = pinged.get(k) || 0;
-            if (Date.now() - last < 30 * 60000) return;
+            if (Date.now() - last < 2 * 60000) return;      // at most one ping per chat every 2 minutes
             pinged.set(k, Date.now()); if (pinged.size > 5000) pinged.delete(pinged.keys().next().value);
             const pm = await people([from]);
-            await bot.telegram.sendMessage(to, `💬 ${((pm[from] && pm[from].name) || 'Someone').slice(0, 40)} sent you a message on SnapPages. Open the app → Chat.`);
+            const name = ((pm[from] && pm[from].name) || 'Someone').slice(0, 40);
+            const plain = String(body || '').replace(/\[\[ce:\d+\]\]/g, '\u2B50');
+            const lines = plain.split('\n').slice(0, 2).join('\n').slice(0, 160);
+            const base = process.env.MINI_APP_URL;
+            const text = `\uD83D\uDCAC ${name}\n\n${lines}\n\n\u2014 New message on SnapPages`;
+            const kb = base ? { reply_markup: { inline_keyboard: [[
+                { text: '\uD83D\uDCAC Open Chat', web_app: { url: `${base}?startapp=chats` } },
+                { text: '\u21A9\uFE0F Reply', web_app: { url: `${base}?startapp=chat_${tid}` } }]] } } : {};
+            await bot.telegram.sendMessage(to, text, kb);
         } catch (e) { /* user blocked the bot etc. */ }
     }
     app.post('/api/chat/block', async (req, res) => {

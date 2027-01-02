@@ -48,6 +48,7 @@ function renderProfile(p) {
             <button onclick="closeSheet('profileModalBg','profileSheet')" class="tgme-circle" style="left:14px;top:18px" aria-label="Close"><i class="fas fa-times"></i></button>
             <button onclick="openShare('profile', '${p.id}')" class="tgme-circle" style="right:14px;top:18px" aria-label="Share &amp; copy link"><i class="fas fa-link"></i></button>
             ${p.founder ? '<span class="fd-orb o1"></span><span class="fd-orb o2"></span><i class="fd-sp s1"></i><i class="fd-sp s2"></i><i class="fd-sp s3"></i><i class="fd-sp s4"></i><i class="fd-sp s5"></i><i class="fd-sp s6"></i>' : ''}
+            ${p.founder ? '<div class="fd-nft" id="fdNft"></div>' : ''}
             ${p.founder
                 ? `<div class="fd-avwrap"><img class="fd-crown fd-emoji" src="/api/founderEmoji?v=1" alt="Founder"><div class="fd-ring"><img src="${p.photo}" class="pf-avatar" onerror="this.src='https://ui-avatars.com/api/?name=U'"></div></div>`
                 : `<img src="${p.photo}" class="pf-avatar" onerror="this.src='https://ui-avatars.com/api/?name=U'">`}
@@ -72,6 +73,7 @@ function renderProfile(p) {
             <button id="ptab-reels" onclick="showProfileTab('reels')" class="profile-tab flex-1 py-2.5 text-sm font-bold"><i class="fas fa-film"></i> ${t('reels')}</button>
         </div>
         <div id="profilePosts" class="pt-4 space-y-4 px-4 pb-10"></div>`;
+    if (p.founder && window.fdNftLoad) fdNftLoad();
 }
 
 // Profile link: opens the app straight on this profile; "_ref_<me>" makes new users count as my invites
@@ -292,4 +294,14 @@ window.openPerks = () => {
         rows.map(r => `<div class="perk-row ${r[0] <= lv ? 'on' : ''}"><span class="perk-ic"><i class="fas ${r[3] === 'Everyone' ? r[1] : (r[0] <= lv ? r[1] : 'fa-lock')}"></i></span><span class="perk-t">${r[2]}<small>${r[3]}${r[0] <= lv ? ' · unlocked' : ''}</small></span></div>`).join('') +
         `<button class="ad-btn" style="width:100%;margin-top:12px" onclick="closeSheet && closeSheet('legalModalBg','legalSheet'); openReferSheet()">Invite friends</button>`;
     openSheet('legalModalBg', 'legalSheet');
+};
+
+// Founder profile: NFT emojis float in from the top and from the bottom around the profile photo
+window.fdNftLoad = async () => {
+    const box = document.getElementById('fdNft'); if (!box || box.dataset.done) return; box.dataset.done = 1;
+    try {
+        const ids = await (await fetch('/api/founderNft')).json(); if (!Array.isArray(ids) || !ids.length) return;
+        const spots = [[12,8],[30,3],[52,6],[74,4],[90,10],[6,34],[94,38],[8,62],[92,64],[14,88],[36,94],[58,90],[80,93]];
+        box.innerHTML = spots.map((s, i) => `<img class="ce fd-ne ${i % 2 ? 'dn' : 'up'}" style="left:${s[0]}%;top:${s[1]}%;animation-delay:${(i * 0.23).toFixed(2)}s,${(i * 0.4).toFixed(2)}s" src="/api/customEmoji/${ids[i % ids.length]}" alt="" loading="lazy" decoding="async">`).join('');
+    } catch (e) {}
 };
