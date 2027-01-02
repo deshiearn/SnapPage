@@ -1246,3 +1246,4 @@ img.ce-inl{width:1.3em;height:1.3em;vertical-align:-.25em;display:inline-block}
 .ce-body{flex:1;overflow:auto;padding:4px 8px 10px}.ce-g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}.ce-g button{aspect-ratio:1;font-size:26px;display:flex;align-items:center;justify-content:center;border-radius:10px}.ce-g button:active{background:rgba(120,120,128,.18)}.ce-g img{width:32px;height:32px}
 .ce-m{text-align:center;padding:26px 14px;opacity:.8;line-height:1.7}.ce-m button{margin-top:10px;padding:8px 18px;border-radius:14px;background:var(--app-accent,#0a84ff);color:#fff;font-weight:700}
 .cm-emb{flex:0 0 auto;font-size:22px;padding:0 6px;line-height:1}
+.cmp-emb{float:right;font-size:22px;padding:2px 4px;line-height:1;margin:4px 2px 0 0;position:relative;z-index:2}
