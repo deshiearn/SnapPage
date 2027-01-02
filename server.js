@@ -572,9 +572,40 @@ async function isMaintenanceMode() {
 }
 
 // ================= Bot Commands =================
+// ---- Browser login through the bot: browser gets a code -> user taps Start in the bot -> taps "Confirm Login" -> browser polls and receives its signed token
+const loginReqs = new Map();   // code -> { exp, user }   (RAM only, 5 minutes)
+app.post('/api/tgLoginStart', (req, res) => {
+    const ip = String(req.headers['x-forwarded-for'] || req.ip || '').split(',')[0].trim();
+    const now = Date.now();
+    for (const [k, v] of loginReqs) if (v.exp < now) loginReqs.delete(k);
+    if (loginReqs.size > 3000) return res.status(429).json({ error: 'Busy, try again in a minute' });
+    const code = require('crypto').randomBytes(12).toString('hex');
+    loginReqs.set(code, { exp: now + 5 * 60000, user: null, ip });
+    res.json({ code, bot: (bot.botInfo && bot.botInfo.username) || 'SnapPagesBot' });
+});
+app.post('/api/tgLoginPoll', (req, res) => {
+    const r = loginReqs.get(String((req.body || {}).code || ''));
+    if (!r || r.exp < Date.now()) return res.json({ status: 'expired' });
+    if (!r.user) return res.json({ status: 'pending' });
+    loginReqs.delete(String(req.body.code));
+    res.json({ status: 'ok', token: makeWebToken(r.user) });
+});
+bot.action(/^wl:([a-f0-9]{24})$/, async (ctx) => {
+    const r = loginReqs.get(ctx.match[1]);
+    if (!r || r.exp < Date.now()) { try { await ctx.answerCbQuery('This login request expired. Start again from the website.', { show_alert: true }); } catch (e) {} return; }
+    const photo = await getTgProfilePic(ctx.from.id.toString()).catch(() => '');
+    r.user = { id: ctx.from.id, first_name: ctx.from.first_name || '', last_name: ctx.from.last_name || '', username: ctx.from.username || '', photo_url: photo || '' };
+    try { await ctx.answerCbQuery('Login successful'); } catch (e) {}
+    try { await ctx.editMessageText('✅ Login successful!\n\nYou can go back to your browser now. SnapPages is open there with your Telegram account.'); } catch (e) {}
+});
 bot.start(async (ctx) => {
     const tgId = ctx.from.id.toString();
     const payload = ctx.startPayload || "";
+    if (/^wl_[a-f0-9]{24}$/.test(payload)) {
+        const r = loginReqs.get(payload.slice(3));
+        if (!r || r.exp < Date.now()) return ctx.reply('This login request expired. Please press "Login With Telegram" on the website again.');
+        return ctx.reply(`🔐 Login to SnapPages (web)\n\nHi ${ctx.from.first_name || ''}! Someone asked to log in to SnapPages in a browser with your Telegram account.\n\nIf this was you, tap Confirm Login. If not, just ignore this message.`, { reply_markup: { inline_keyboard: [[{ text: '✅ Confirm Login', callback_data: 'wl:' + payload.slice(3) }]] } });
+    }
 
     // Blocked / banned users can't re-register
     const { data: banned } = await supabase.from('banned_users').select('tg_id').eq('tg_id', tgId).maybeSingle();

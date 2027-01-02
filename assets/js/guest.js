@@ -35,23 +35,25 @@
     };
     // "Login With Telegram" (browser): Telegram's popup → server verifies the signature → signed web token replaces the guest token
     window.loginWithTelegram = async () => {
-        if (IN_TG) return;
-        const run = async () => {
-            let botId = ''; try { botId = String((await (await fetch('/api/botId')).json()).id || ''); } catch (e) {}
-            if (!botId || !window.Telegram || !Telegram.Login) return alert('Telegram login is unavailable right now.');
-            Telegram.Login.auth({ bot_id: botId, request_access: 'write' }, async (data) => {
-                if (!data) return;
+        if (IN_TG || window.__wl) return;
+        window.__wl = true;
+        try {
+            const st = await (await fetch('/api/tgLoginStart', { method: 'POST' })).json();
+            if (!st.code) { window.__wl = false; return alert(st.error || 'Login is unavailable right now.'); }
+            window.open(`https://t.me/${st.bot}?start=wl_${st.code}`, '_blank');
+            if (window.sxToast) sxToast('Telegram opened. Tap Start, then Confirm Login.');
+            const t0 = Date.now();
+            const tick = async () => {
+                if (Date.now() - t0 > 5 * 60000) { window.__wl = false; return alert('Login timed out. Please try again.'); }
                 try {
-                    const r = await fetch('/api/tgLogin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
-                    const d = await r.json();
-                    if (!d.token) return alert(d.error || 'Login failed');
-                    try { localStorage.setItem(KEY, d.token); } catch (e) {}
-                    location.reload();
-                } catch (e) { alert('Login failed. Check your connection.'); }
-            });
-        };
-        if (window.Telegram && Telegram.Login) return run();
-        const sc = document.createElement('script'); sc.src = 'https://telegram.org/js/telegram-login.js?3'; sc.onload = run; sc.onerror = () => alert('Could not load Telegram login.'); document.head.appendChild(sc);
+                    const d = await (await fetch('/api/tgLoginPoll', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: st.code }) })).json();
+                    if (d.status === 'ok' && d.token) { try { localStorage.setItem(KEY, d.token); } catch (e) {} return location.reload(); }
+                    if (d.status === 'expired') { window.__wl = false; return alert('Login request expired. Please try again.'); }
+                } catch (e) {}
+                setTimeout(tick, 2000);
+            };
+            setTimeout(tick, 2500);
+        } catch (e) { window.__wl = false; alert('Login failed. Check your connection.'); }
     };
     window.logoutWeb = () => { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); };
     window.openInTelegram = () => { window.location.href = 'https://t.me/SnapPagesBot/app'; };
