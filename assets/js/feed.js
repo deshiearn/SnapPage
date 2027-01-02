@@ -138,7 +138,7 @@ function buildPostCardHtml(post) {
                 <div class="flex items-center space-x-3 cursor-pointer" onclick="openProfile('${post.author_id}')">
                     <img src="${post.author_photo}" class="w-10 h-10 rounded-full object-cover" loading="lazy" decoding="async">
                     <div>
-                        <h3 class="font-bold text-sm text-gray-900">${post.author_name}${verifiedIcon}</h3>
+                        <h3 class="font-bold text-sm text-gray-900">${premStar(post.author_verified)}${post.author_name}${verifiedIcon}</h3>
                         ${labelBadge}${pinnedBadge}${sxPriceBadge(price)}<span class="text-[10px] text-gray-400 ml-1.5"><i class="fas fa-eye"></i> ${post.views || 0}</span>
                     </div>
                 </div>

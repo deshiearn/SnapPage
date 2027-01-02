@@ -177,7 +177,7 @@ function commentHtml(c, isReply, pending) {
     return `<div data-comment-id="${c.id}" class="cm-item${isReply ? ' cm-reply' : ''}${pending ? ' pending' : ''}">
         ${cmAvatar(c)}
         <div class="cm-main">
-            <div class="cm-name">${escapeHtml(c.author_name || 'User')}${premBadge(c.author_verified)}</div>
+            <div class="cm-name">${premStar(c.author_verified)}${escapeHtml(c.author_name || 'User')}${premBadge(c.author_verified)}</div>
             <div class="cm-text">${safe}</div>
             <div class="cm-meta"><span>${typeof timeAgo === 'function' ? timeAgo(c.created_at) : ''}</span>
                 <button onclick="startReply('${c.id}')">Reply</button>
@@ -307,7 +307,7 @@ async function sendComment() {
     if (!text) return;
     const me = currentUser || {}, tempId = 'tmp' + Date.now();
     const parent = replyTarget ? replyTarget.id : undefined;
-    const temp = { id: tempId, author_id: me.tg_id, author_name: me.name || 'You', author_photo: me.photo_url || '', author_verified: (me.is_verified ? true : (me.is_premium ? 2 : false)), text, created_at: new Date().toISOString(), likes_count: 0, likes_users: [], parent_id: parent };
+    const temp = { id: tempId, author_id: me.tg_id, author_name: me.name || 'You', author_photo: me.photo_url || '', author_verified: myBadge(), text, created_at: new Date().toISOString(), likes_count: 0, likes_users: [], parent_id: parent };
     const list = document.getElementById('commentList');
     if (!list.querySelector('.cm-item')) list.innerHTML = '';
     let el;
