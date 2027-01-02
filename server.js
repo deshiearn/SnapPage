@@ -963,6 +963,16 @@ function bufferMediaGroupPhoto(groupId, { channelId, channelName, fileId, captio
     }, 1500); // Telegram delivers all of an album's updates within ~1s of each other
 }
 
+// Telegram tells the bot the TOTAL reactions of a channel post (bot must be an admin of the channel)
+bot.on('message_reaction_count', async (ctx) => {
+    try {
+        const u = ctx.update.message_reaction_count; if (!u || !u.chat) return;
+        const total = (u.reactions || []).reduce((a, r) => a + (r.total_count || 0), 0);
+        const ch = String(u.chat.id), mid = String(u.message_id);
+        await supabase.from('posts').update({ tg_reacts: total }).eq('author_id', ch).eq('src_msg_id', mid);
+        await supabase.from('videos').update({ tg_reacts: total }).eq('author_id', ch).eq('storage_message_id', u.message_id);
+    } catch (e) {}
+});
 bot.on('channel_post', async (ctx) => {
     const channelId = ctx.update.channel_post.chat.id.toString();
     const msg = ctx.update.channel_post;
@@ -1468,6 +1478,36 @@ app.post('/api/adEvent', async (req, res) => {
     } catch (e) { /* stats are best effort */ }
 });
 
+// ---- Admin: add likes / views / followers ----
+async function followBoost(id) {
+    try { const { data } = await supabase.from('snap_boost').select('followers').eq('target_id', String(id)).maybeSingle(); return (data && data.followers) || 0; } catch (e) { return 0; }
+}
+app.post('/api/admin/boost', requireAdminUser, requireAdminPassword, async (req, res) => {
+    try {
+        const kind = String(req.body.kind || ''), id = String(req.body.id || '').trim();
+        const n = (x) => Math.max(-1000000, Math.min(1000000, parseInt(x) || 0));
+        const likes = n(req.body.likes), views = n(req.body.views), followers = n(req.body.followers);
+        if (!id || !/^[A-Za-z0-9_-]{1,64}$/.test(id)) return res.status(400).json({ error: 'Enter a valid ID' });
+        if (kind === 'post' || kind === 'video') {
+            const table = kind === 'post' ? 'posts' : 'videos';
+            const { data: row } = await supabase.from(table).select('id,likes_count,views').eq('id', id).maybeSingle();
+            if (!row) return res.status(404).json({ error: kind + ' not found' });
+            const { error } = await supabase.from(table).update({ likes_count: Math.max(0, (row.likes_count || 0) + likes), views: Math.max(0, (row.views || 0) + views) }).eq('id', id);
+            if (error) throw error;
+            return res.json({ success: true, likes: Math.max(0, (row.likes_count || 0) + likes), views: Math.max(0, (row.views || 0) + views) });
+        }
+        if (kind === 'profile' || kind === 'channel') {
+            const info = await resolveFollowee(id);
+            if (!info) return res.status(404).json({ error: 'Profile or channel not found' });
+            const key = id;
+            const cur = await followBoost(key), next = Math.max(0, cur + followers);
+            const { error } = await supabase.from('snap_boost').upsert({ target_id: key, followers: next, updated_at: new Date().toISOString() }, { onConflict: 'target_id' });
+            if (error) throw error;
+            return res.json({ success: true, followers_added: next });
+        }
+        res.status(400).json({ error: 'Unknown type' });
+    } catch (e) { res.status(500).json({ error: 'Could not apply: ' + (e.message || e) }); }
+});
 app.post('/api/admin/ads', requireAdminUser, requireAdminPassword, async (req, res) => {
     const { data, error } = await supabase.from('ads').select('*').order('created_at', { ascending: false }).limit(100);
     if (error) return res.status(500).json({ error: "Ads need a database update: run sql/12_settings_ads_premium.sql in Supabase." });
@@ -1610,7 +1650,7 @@ app.post('/api/toggleFollow', async (req, res) => {
             info.owners.forEach(o => pushNotif(o, { type: 'follow', actor: { id: me, name: who }, targetType: 'profile', targetId: me, message: `started following ${info.type === 'channel' ? info.name : 'you'}` }));
         }
         const { count } = await supabase.from('snap_follows').select('*', { count: 'exact', head: true }).eq('followee_id', target);
-        res.json({ success: true, following, followers: count || 0 });
+        res.json({ success: true, following, followers: (count || 0) + await followBoost(target) });
     } catch (e) {
         console.error('follow error:', e); res.status(500).json({ error: followErr(e) });
     }
@@ -1646,7 +1686,7 @@ app.post('/api/getProfile', async (req, res) => {
             verified: info.verified,
             premium: !!info.premium,
             level: await getUserLevelCached(info.ownerId, info.ownerVerified),
-            followers: followers.count || 0,
+            followers: (followers.count || 0) + await followBoost(target),
             following: following.count || 0,
             posts: posts.count || 0,
             reels: reels.count || 0,
@@ -3705,5 +3745,6 @@ if (process.env.RENDER_EXTERNAL_URL && typeof fetch === 'function') {
 
 app.listen(process.env.PORT || 3000, async () => {
     console.log("Server Live!");
-    await bot.telegram.setWebhook(`${process.env.RENDER_EXTERNAL_URL}/webhook`);
+    // Telegram's default update types + message_reaction_count (reaction totals of channel posts)
+    await bot.telegram.setWebhook(`${process.env.RENDER_EXTERNAL_URL}/webhook`, { allowed_updates: ['message', 'edited_message', 'channel_post', 'edited_channel_post', 'inline_query', 'chosen_inline_result', 'callback_query', 'shipping_query', 'pre_checkout_query', 'poll', 'poll_answer', 'my_chat_member', 'chat_join_request', 'chat_boost', 'removed_chat_boost', 'purchased_paid_media', 'message_reaction_count'] });
 });

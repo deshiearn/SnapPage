@@ -41,6 +41,7 @@
             <button class="admin-tab-btn" data-tab="broadcast" onclick="switchAdminTab('broadcast')">Broadcast</button>
             <button class="admin-tab-btn" data-tab="ads" onclick="switchAdminTab('ads')">Ads</button>
             <button class="admin-tab-btn" data-tab="stars" onclick="switchAdminTab('stars')">Stars</button>
+            <button class="admin-tab-btn" data-tab="boost" onclick="switchAdminTab('boost')">Boost</button>
             <button class="admin-tab-btn" data-tab="emoji" onclick="switchAdminTab('emoji')">Emoji</button>
             <button class="admin-tab-btn" data-tab="system" onclick="switchAdminTab('system')">System</button>
             <button class="admin-tab-btn" data-tab="settings" onclick="switchAdminTab('settings')">Settings</button>
@@ -288,6 +289,17 @@
             </div>
 
             <!-- SYSTEM TAB -->
+            <div id="admin-tab-boost" class="admin-tab-content space-y-4">
+                <div class="bg-white p-4 rounded-2xl border space-y-2">
+                    <h4 class="font-bold text-sm"><i class="fas fa-rocket text-purple-500"></i> Add Likes / Views / Followers</h4>
+                    <p class="text-[11px] text-gray-500">Post or Video: adds Likes and Views. Profile or Channel: adds Followers. Use a negative number to remove. Posts/videos: paste the share link (Share → Copy link) or the ID; profiles: user ID or @username; channels: channel ID.</p>
+                    <select id="bsKind" class="border rounded-lg p-2 w-full text-sm" onchange="bsKindChange()"><option value="post">Post</option><option value="video">Video (Short)</option><option value="profile">Profile</option><option value="channel">Channel</option></select>
+                    <input id="bsId" class="border rounded-lg p-2 w-full text-sm" placeholder="ID">
+                    <div id="bsLV" class="flex gap-2"><input id="bsLikes" type="number" class="border rounded-lg p-2 flex-1 text-sm" placeholder="Likes +"><input id="bsViews" type="number" class="border rounded-lg p-2 flex-1 text-sm" placeholder="Views +"></div>
+                    <input id="bsFol" type="number" class="border rounded-lg p-2 w-full text-sm hidden" placeholder="Followers +">
+                    <button onclick="bsApply()" class="bg-purple-600 text-white rounded-lg px-4 py-2 text-sm font-bold w-full">Apply</button>
+                </div>
+            </div>
             <div id="admin-tab-emoji" class="admin-tab-content space-y-4">
                 <div class="bg-white p-4 rounded-2xl border">
                     <h4 class="font-bold text-sm mb-1"><i class="fas fa-face-smile text-yellow-500"></i> Emoji Packs</h4>
@@ -828,6 +840,15 @@
         };
         window.mzToggle = async (ownerId, status) => { await adminFetch('/api/admin/monet/status', { ownerId, status }); loadMonet(); };
 
+        window.bsKindChange = () => { const f = $('bsKind').value === 'profile' || $('bsKind').value === 'channel'; $('bsLV').classList.toggle('hidden', f); $('bsFol').classList.toggle('hidden', !f); };
+        window.bsApply = async () => {
+            let kind = $('bsKind').value, id = $('bsId').value.trim().replace(/^@/, '');
+            const lk = id.match(/startapp=(post|video|profile)_([A-Za-z0-9-]+)/);   // a pasted share link works too
+            if (lk) { id = lk[2]; kind = lk[1]; $('bsKind').value = kind; bsKindChange(); }
+            if (!id) return showAlert('Enter an ID');
+            const d = await adminFetch('/api/admin/boost', { kind, id, likes: $('bsLikes').value, views: $('bsViews').value, followers: $('bsFol').value });
+            if (d && d.success) { showAlert('Done ✅'); ['bsLikes', 'bsViews', 'bsFol'].forEach(x => $(x).value = ''); } else showAlert((d && d.error) || 'Failed');
+        };
         let epPacks = [];
         const epName = (x) => String(x || '').trim().replace(/^.*\/addemoji\//, '').replace(/[?#].*$/, '').trim();
         async function epLoad() {
