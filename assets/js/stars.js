@@ -5,7 +5,7 @@ const sxPost = async (url, body) => {
     const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: tgAuth(), ...body }) });
     const d = await r.json().catch(() => ({})); d._status = r.status; return d;
 };
-const sxStar = (cls) => `<svg class="sx-star ${cls || ''}"><use href="#sxStar"/></svg>`;
+const sxStar = (cls) => `<img class="sx-star sx-emo ${cls || ''}" src="/api/starEmoji?v=1" alt="Star" decoding="async">`;
 const sxNum = (n) => Number(n || 0).toLocaleString('en-US');
 const sxHaptic = (k) => { try { k === 'ok' ? tg.HapticFeedback.notificationOccurred('success') : tg.HapticFeedback.impactOccurred(k || 'light'); } catch (e) {} };
 
