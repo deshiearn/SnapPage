@@ -201,10 +201,13 @@ function register({ app, supabase, validateTGData, isRealTgId, bot, requireAdmin
         const id = await auth(req, res); if (!id) return;
         try {
             const t = await myThread(id, req.body.thread); if (!t) return res.status(404).json({ error: 'Chat not found' });
-            let q = supabase.from('chat_messages').select('id,sender_id,body,created_at').eq('thread_id', t.id).order('id', { ascending: false }).limit(40);
+            let q = supabase.from('chat_messages').select('id,sender_id,body,created_at,reply_to,edited,deleted').eq('thread_id', t.id).order('id', { ascending: false }).limit(40);
             const before = parseInt(req.body.before); if (before > 0) q = q.lt('id', before);
             const { data } = await q;
-            const msgs = (data || []).reverse().map(m => ({ id: m.id, mine: m.sender_id === id, body: m.body, at: m.created_at }));
+            const rids = [...new Set((data || []).map(m => m.reply_to).filter(Boolean))];
+            const rmap = {};
+            if (rids.length) { const { data: rr } = await supabase.from('chat_messages').select('id,sender_id,body,deleted').eq('thread_id', t.id).in('id', rids); (rr || []).forEach(r => { rmap[r.id] = { id: r.id, mine: r.sender_id === id, body: r.deleted ? '' : String(r.body || '').slice(0, 120) }; }); }
+            const msgs = (data || []).reverse().map(m => ({ id: m.id, mine: m.sender_id === id, body: m.deleted ? '' : m.body, at: m.created_at, edited: !!m.edited, deleted: !!m.deleted, reply: m.reply_to ? (rmap[m.reply_to] || null) : null }));
             // opening the latest page = read
             if (!(before > 0)) {
                 const mineCol = t.user_a === id ? 'unread_a' : 'unread_b';
@@ -234,12 +237,15 @@ function register({ app, supabase, validateTGData, isRealTgId, bot, requireAdmin
             const t = await myThread(id, req.body.thread); if (!t) return res.status(404).json({ error: 'Chat not found' });
             const peer = peerOf(t, id);
             if (await blocked(id, peer)) return res.status(403).json({ error: 'You cannot message this user.' });
-            const { data: m, error } = await supabase.from('chat_messages').insert([{ thread_id: t.id, sender_id: id, body }]).select('id,created_at').single();
+            let replyTo = null, replyInfo = null;
+            const rid = parseInt(req.body.reply);
+            if (rid > 0) { const { data: rm } = await supabase.from('chat_messages').select('id,sender_id,body,deleted').eq('id', rid).eq('thread_id', t.id).maybeSingle(); if (rm) { replyTo = rm.id; replyInfo = { id: rm.id, mine: rm.sender_id === id, body: rm.deleted ? '' : String(rm.body || '').slice(0, 120) }; } }
+            const { data: m, error } = await supabase.from('chat_messages').insert([{ thread_id: t.id, sender_id: id, body, reply_to: replyTo }]).select('id,created_at').single();
             if (error) throw error;
             const col = t.user_a === peer ? 'unread_a' : 'unread_b';
             await supabase.from('chat_threads').update({ last_message: /^\[\[fw:/.test(body) ? '\u21AA Forwarded ' + (body.includes(':video:') ? 'Short' : 'post') : body.slice(0, 120), last_sender: id, last_at: m.created_at, [col]: (t[col] || 0) + 1 }).eq('id', t.id);
-            const msg = { id: m.id, body, at: m.created_at };
-            emit(peer, { t: 'msg', thread: t.id, msg: { ...msg, mine: false }, from: id });
+            const msg = { id: m.id, body, at: m.created_at, reply: replyInfo };
+            emit(peer, { t: 'msg', thread: t.id, msg: { ...msg, mine: false, reply: replyInfo ? { ...replyInfo, mine: !replyInfo.mine } : null }, from: id });
             emit(id, { t: 'sent', thread: t.id, cid: req.body.cid || null, msg: { ...msg, mine: true } });   // other open devices
             notifyOffline(id, peer, t.id, body);
             res.json({ ok: true, msg: { ...msg, mine: true } });
@@ -265,6 +271,36 @@ function register({ app, supabase, validateTGData, isRealTgId, bot, requireAdmin
             await bot.telegram.sendMessage(to, text, kb);
         } catch (e) { /* user blocked the bot etc. */ }
     }
+    app.post('/api/chat/edit', async (req, res) => {
+        const id = await auth(req, res); if (!id) return;
+        try {
+            if (limited(id, 30, 60000)) return res.status(429).json({ error: 'Slow down a little.' });
+            let body = cleanBody(req.body.body); if (!body) return res.status(400).json({ error: 'Empty message' });
+            body = await ceGuard(id, body);
+            const t = await myThread(id, req.body.thread); if (!t) return res.status(404).json({ error: 'Chat not found' });
+            const mid = parseInt(req.body.id) || 0;
+            const { data: m } = await supabase.from('chat_messages').select('id,sender_id,created_at,deleted').eq('id', mid).eq('thread_id', t.id).maybeSingle();
+            if (!m || m.sender_id !== id || m.deleted) return res.status(403).json({ error: 'You cannot edit this message.' });
+            if (Date.now() - new Date(m.created_at).getTime() > 48 * 3600000) return res.status(403).json({ error: 'Messages older than 48 hours cannot be edited.' });
+            await supabase.from('chat_messages').update({ body, edited: true }).eq('id', mid);
+            const ev = { t: 'edit', thread: t.id, id: mid, body };
+            emit(peerOf(t, id), ev); emit(id, ev);
+            res.json({ ok: true });
+        } catch (e) { res.status(500).json({ error: 'Could not edit' }); }
+    });
+    app.post('/api/chat/delete', async (req, res) => {
+        const id = await auth(req, res); if (!id) return;
+        try {
+            const t = await myThread(id, req.body.thread); if (!t) return res.status(404).json({ error: 'Chat not found' });
+            const mid = parseInt(req.body.id) || 0;
+            const { data: m } = await supabase.from('chat_messages').select('id,sender_id').eq('id', mid).eq('thread_id', t.id).maybeSingle();
+            if (!m || m.sender_id !== id) return res.status(403).json({ error: 'You can only delete your own messages.' });
+            await supabase.from('chat_messages').update({ body: '', deleted: true }).eq('id', mid);
+            const ev = { t: 'del', thread: t.id, id: mid };
+            emit(peerOf(t, id), ev); emit(id, ev);
+            res.json({ ok: true });
+        } catch (e) { res.status(500).json({ error: 'Could not delete' }); }
+    });
     app.post('/api/chat/block', async (req, res) => {
         const id = await auth(req, res); if (!id) return;
         try {
