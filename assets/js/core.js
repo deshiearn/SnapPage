@@ -210,6 +210,7 @@ async function initApp() {
 
     // 3. Load Feed — must finish before we try to pin a shared post on top of it
     try {
+        setTimeout(() => { const l = document.getElementById('appLoadingScreen'); if (l) l.classList.add('hidden'); }, 3500);   // skeletons are shown underneath
         await loadPosts(1, true);
         // everything secondary waits until the first posts are on screen (lighter start, less memory/network at once)
         const later = (fn, ms) => setTimeout(() => { try { fn(); } catch (e) {} }, ms);

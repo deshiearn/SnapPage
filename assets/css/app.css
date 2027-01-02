@@ -1174,3 +1174,14 @@ body.ch-on #notifModalBg,body.ch-on #legalModalBg,body.ch-on #profileModalBg{z-i
 .ch-act-g button{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:16px;font-size:18px;color:var(--app-accent,#0a84ff);border-top:.5px solid var(--app-sep,rgba(0,0,0,.12));transition:background .12s}
 .ch-act-g button.red{color:#ff3b30}.ch-act-g button:active{background:var(--app-surface2,#eee)}
 .ch-ava{background:linear-gradient(135deg,#0a84ff,#bf5af2)}
+
+/* ---- loading screen fades out (no hard cut); feed skeletons while posts load ---- */
+#appLoadingScreen{transition:opacity .5s ease,visibility 0s}
+#appLoadingScreen.hidden{display:flex!important;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .5s ease,visibility 0s .5s}
+#appLoadingScreen.hidden *{animation:none!important}
+@keyframes skShim{0%{background-position:-300px 0}100%{background-position:300px 0}}
+.sk-card{background:var(--app-surface,#fff);border-radius:16px;padding:14px;margin-bottom:12px}
+.sk-row{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.sk-c,.sk-l,.sk-img{background:linear-gradient(90deg,rgba(127,127,127,.12) 25%,rgba(127,127,127,.22) 50%,rgba(127,127,127,.12) 75%);background-size:600px 100%;animation:skShim 1.3s linear infinite}
+.sk-c{width:40px;height:40px;border-radius:50%;flex:none}.sk-l{height:11px;border-radius:6px;margin-bottom:8px}.sk-img{height:200px;border-radius:12px;margin-top:10px}
+#bottomNav.hidden{display:none!important}

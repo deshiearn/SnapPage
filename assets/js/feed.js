@@ -14,7 +14,7 @@ async function loadPosts(page = 1, clearFeed = true) {
 
     const feed = document.getElementById('feed');
     if (clearFeed) {
-        feed.innerHTML = '<div class="text-center text-gray-400 py-10"><i class="fas fa-spinner fa-spin text-3xl"></i></div>';
+        feed.innerHTML = '<div class="sk-card"><div class="sk-row"><div class="sk-c"></div><div style="flex:1"><div class="sk-l" style="width:40%"></div><div class="sk-l" style="width:25%"></div></div></div><div class="sk-l" style="width:90%"></div><div class="sk-l" style="width:65%"></div><div class="sk-img"></div></div>'.repeat(3);
         currentPage = 1;
         hasMorePosts = true;
         feedLoaded = []; feedCursor = null;
