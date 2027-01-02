@@ -5,8 +5,10 @@
     let botId = meta ? meta.content : '';
     let ad = null;
     const start = () => { try { if (!ad && window.MiniAds && /^\d+$/.test(botId)) { ad = window.MiniAds.init({ blockId: 'mb-26fd14a513', botId }); window.snapAds = ad; } } catch (e) { console.warn('MiniAds init failed', e); } };
-    if (/^\d+$/.test(botId)) start();
-    else fetch('/api/botId').then(r => r.json()).then(d => { botId = String(d.id || ''); start(); }).catch(() => {});   // static hosting (Cloudflare Pages): ask the backend
+    let madsOff = false;
+    // Admin can switch Mini Ads off (Admin → Stars → Mini Ads): then the SDK is never started
+    const go = () => { if (madsOff) return; if (/^\d+$/.test(botId)) start(); else fetch('/api/botId').then(r => r.json()).then(d => { botId = String(d.id || ''); start(); }).catch(() => {}); };   // static hosting (Cloudflare Pages): ask the backend
+    fetch('/api/appStatus').then(r => r.json()).then(s => { if (s && s.miniAds === false) { madsOff = true; window.MADS_OFF = true; document.querySelectorAll('.sx-adbtn').forEach(b => b.classList.add('hidden')); } }).catch(() => {}).then(go);
 
     // Interstitial at a natural break; never blocks the app
     window.adBreak = () => { if (ad && !(window.currentUser && currentUser.is_premium)) ad.show({ type: 'interstitial' }).catch(() => {}); };
@@ -15,6 +17,7 @@
     let busy = false;
     window.watchAdReward = async (btn) => {
         if (busy) return;
+        if (window.MADS_OFF) return tg.showAlert('Ads are turned off right now.');
         if (!ad) return tg.showAlert('Ads are available inside Telegram.');
         busy = true; if (btn) btn.disabled = true;
         try {
