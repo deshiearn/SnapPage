@@ -1846,6 +1846,11 @@ app.post('/api/createPost', uploadGate, async (req, res) => {
     const tgUser = validateTGData(initData);
     if (!tgUser) return res.status(403).json({ error: "Unauthorized" });
     text = await stripCE(tgUser.id, text);
+    let pollIn = null;
+    if (req.body.poll && typeof req.body.poll === 'object') {
+        const q = String(req.body.poll.q || '').trim().slice(0, 200), o = (Array.isArray(req.body.poll.o) ? req.body.poll.o : []).map(x => String(x || '').trim().slice(0, 80)).filter(Boolean).slice(0, 6);
+        if (q.length >= 2 && o.length >= 2) pollIn = { q, o, quiz: false };
+    }
 
     try {
         const user = await getOrCreateUser(tgUser);
@@ -1878,6 +1883,7 @@ app.post('/api/createPost', uploadGate, async (req, res) => {
             author_name: asW.name,
             type: asW.type,
             text,
+            ...(pollIn ? { poll: pollIn } : {}),
             image_urls: pi.price ? [] : imageUrls,
             ...(pi.price ? { price: pi.price, preview_url: pi.preview || null } : {}),
             likes_count: 0,

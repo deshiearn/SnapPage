@@ -192,7 +192,7 @@ window.removeImg = (idx) => { imagesArray.splice(idx, 1); renderPreviews(); }
 
 // Create / Edit Post Submission
 const postBtn = document.getElementById('submitPostBtn');
-const postReady = () => !!(document.getElementById('postText').value.trim() || imagesArray.length);
+const postReady = () => !!(document.getElementById('postText').value.trim() || imagesArray.length || window.CMP_POLL);
 function syncPostMB() {
     renderLivePreview(); if (window.MB) MB.update('postModal', { active: postReady(), text: editModePostId ? 'Save' : 'Post' }); }
 window.MB_SCREENS.postModal = () => MB.show('postModal', { text: editModePostId ? 'Save' : 'Post', active: postReady(), onClick: () => submitPost(), inPage: postBtn });
@@ -219,8 +219,31 @@ window.renderPostAs = (key, boxId) => {
         `<button class="tgi-row pas-row" onclick="setPostAs('${key}','${boxId}','${o.id}')"><img class="pas-ava" src="${escapeHtml(o.photo || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(o.name))}" onerror="this.src='https://ui-avatars.com/api/?name=U'"><span class="tgi-label">${escapeHtml(o.name)}${o.id ? ' <small style="opacity:.55">Channel</small>' : ''}</span><i class="fas fa-check pas-ck ${String(sel || '') === o.id ? 'on' : ''}"></i></button>`).join('') + '</div>';
 };
 window.setPostAs = (key, boxId, id) => { window.POST_AS[key] = id || null; renderPostAs(key, boxId); try { tg.HapticFeedback.selectionChanged(); } catch (e) {} };
+// ---- Poll builder in the composer ----
+window.CMP_POLL = null;
+window.cmpPollToggle = () => {
+    const box = document.getElementById('cmpPollBox'); if (!box) return;
+    const on = box.classList.contains('hidden'); box.classList.toggle('hidden', !on);
+    if (on && !box.dataset.init) { box.dataset.init = 1; cmpPollDraw(['', '']); }
+    if (!on) window.CMP_POLL = null; else cmpPollRead();
+    if (window.syncPostMB) syncPostMB();
+};
+window.cmpPollDraw = (opts) => {
+    const box = document.getElementById('cmpPollBox');
+    box.innerHTML = `<input id="cpQ" maxlength="200" placeholder="Ask a question" oninput="cmpPollRead()">` + opts.map((o, i) => `<div class="cp-o"><input class="cp-i" maxlength="80" placeholder="Option ${i + 1}" value="${escapeHtml(o)}" oninput="cmpPollRead()">${opts.length > 2 ? `<button type="button" onclick="cmpPollDel(${i})"><i class="fas fa-xmark"></i></button>` : ''}</div>`).join('') + (opts.length < 6 ? '<button type="button" class="cp-add" onclick="cmpPollAdd()"><i class="fas fa-plus"></i> Add option</button>' : '');
+};
+window.cmpPollVals = () => [...document.querySelectorAll('#cmpPollBox .cp-i')].map(i => i.value);
+window.cmpPollAdd = () => { const q = document.getElementById('cpQ').value, v = cmpPollVals(); v.push(''); cmpPollDraw(v); document.getElementById('cpQ').value = q; };
+window.cmpPollDel = (i) => { const q = document.getElementById('cpQ').value, v = cmpPollVals(); v.splice(i, 1); cmpPollDraw(v); document.getElementById('cpQ').value = q; cmpPollRead(); };
+window.cmpPollRead = () => {
+    const q = (document.getElementById('cpQ') || {}).value || '', o = cmpPollVals().map(x => x.trim()).filter(Boolean);
+    window.CMP_POLL = (q.trim().length >= 2 && o.length >= 2) ? { q: q.trim(), o } : null;
+    if (window.syncPostMB) syncPostMB();
+};
 async function submitPost() {
-    const text = document.getElementById('postText').value;
+    let text = document.getElementById('postText').value;
+    const poll = (!editModePostId && window.CMP_POLL) || null;
+    if (poll && !text.trim()) text = poll.q;
     if (!text.trim() && imagesArray.length === 0) return;
     const images = imagesArray.slice();
     const editId = editModePostId;
@@ -239,6 +262,7 @@ async function submitPost() {
 
     // Reset + close the composer immediately
     document.getElementById('postText').value = '';
+    if (poll) { window.CMP_POLL = null; const pb = document.getElementById('cmpPollBox'); if (pb) { pb.classList.add('hidden'); delete pb.dataset.init; pb.innerHTML = ''; } }
     try { localStorage.removeItem('snap_draft'); } catch (e) {}
     imagesArray = []; editModePostId = null;
     renderPreviews();
@@ -249,7 +273,7 @@ async function submitPost() {
         const url = editId ? '/api/editPost' : '/api/createPost';
         const payload = editId
             ? { initData: tgAuth(), postId: editId, text, imageUrls: images }
-            : { initData: tgAuth(), text, imagesBase64: images, asChannel: window.POST_AS.post, ...paid };
+            : { initData: tgAuth(), text, imagesBase64: images, asChannel: window.POST_AS.post, poll: poll || undefined, ...paid };
         const res = await fetch(url, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
         const data = await res.json();
         if (!(data && data.success)) throw new Error((data && data.error) || (editId ? 'Update failed' : 'Creation failed'));
