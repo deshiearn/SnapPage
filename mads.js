@@ -2,7 +2,7 @@
 // Mini Ads calls  GET /mads-reward?user=..&block=..&ts=..&sig=..  after a user watched a rewarded ad to the end.
 // sig = HMAC_SHA256(MADS_SECRET, block + ":" + user + ":" + ts)  (hex). MADS_SECRET stays on the server only.
 const crypto = require('crypto');
-const KEYS = ['mads_secret', 'mads_block', 'mads_reward', 'mads_daily_max'];
+const KEYS = ['mads_on', 'mads_secret', 'mads_block', 'mads_reward', 'mads_daily_max'];
 function register({ app, supabase, requireAdminUser, requireAdminPassword }) {
     // All settings live in app_settings (editable in Admin → Stars → Mini Ads); env vars are only a fallback.
     let cache = { ts: 0, v: {} };
@@ -18,12 +18,13 @@ function register({ app, supabase, requireAdminUser, requireAdminPassword }) {
     const guard = [requireAdminUser, requireAdminPassword];
     app.post('/api/admin/mads/get', ...guard, async (req, res) => {
         const v = await cfg(true);
-        res.json({ block: v.mads_block || 'mb-26fd14a513', reward: v.mads_reward || '1', dailyMax: v.mads_daily_max || '10', secretSet: !!(v.mads_secret || process.env.MADS_SECRET) });
+        res.json({ on: v.mads_on !== 'false', block: v.mads_block || 'mb-26fd14a513', reward: v.mads_reward || '1', dailyMax: v.mads_daily_max || '10', secretSet: !!(v.mads_secret || process.env.MADS_SECRET) });
     });
     app.post('/api/admin/mads/save', ...guard, async (req, res) => {
         try {
             const b = req.body, rows = [];
             if (typeof b.secret === 'string' && b.secret.trim()) rows.push({ key: 'mads_secret', value: b.secret.trim() });
+            if (b.on !== undefined) rows.push({ key: 'mads_on', value: b.on ? 'true' : 'false' });
             if (b.block !== undefined) { if (!/^mb-[a-z0-9]{10}$/.test(String(b.block))) return res.status(400).json({ error: 'Block ID looks like mb-xxxxxxxxxx' }); rows.push({ key: 'mads_block', value: String(b.block) }); }
             for (const [k, f] of [['mads_reward', 'reward'], ['mads_daily_max', 'dailyMax']]) if (b[f] !== undefined) { const n = parseInt(b[f]); if (!(n >= 0)) return res.status(400).json({ error: f + ' must be a number ≥ 0' }); rows.push({ key: k, value: String(n) }); }
             if (rows.length) { const { error } = await supabase.from('app_settings').upsert(rows); if (error) throw error; }
